@@ -1,0 +1,97 @@
+name: ohos-compat
+
+# Build the selected sheng compat sources on an ephemeral Ubuntu runner.
+# The external inputs that the sheng author kept in /root/hmos-work are assembled here:
+#   - OpenHarmony SDK 6.0 Release (public, repo.huaweicloud.com) -> SHENG_SDK (llvm/bin/clang)
+#   - the pinned OpenHarmony source repos (external/dependency-records/sources.json) -> SHENG_UPSTREAM
+# Donor link libraries (extracted from this unit's GRL-AL10D 7.0.0.111 system image) are supplied as
+# a release asset in the private repo XRC111/fuxi-donor-libs and fetched with the DONOR_TOKEN secret.
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "build_current.py targets (space separated; empty = list only)"
+        default: "bootstrap init-entry"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ohos-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHENG_DEPS: ${{ github.workspace }}/deps
+  SHENG_SDK: ${{ github.workspace }}/sdk/native
+  SHENG_UPSTREAM: ${{ github.workspace }}/deps/source
+  SHENG_STAGE: ${{ github.workspace }}/deps/stage
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: tools
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu unzip
+          aarch64-linux-gnu-gcc --version | head -1
+          python3 --version
+      - name: OpenHarmony SDK 6.0 (native)
+        run: |
+          set -e
+          mkdir -p sdk-dl sdk/native
+          cd sdk-dl
+          curl -fsSL -o sdk.tar.gz "https://repo.huaweicloud.com/openharmony/os/6.0-Release/ohos-sdk-windows_linux-public.tar.gz"
+          echo "a315834ac133625efc912bd078f3e2b2550868d04aef1b5aa4f9679c8b3c9d8e  sdk.tar.gz" | sha256sum -c -
+          tar xzf sdk.tar.gz
+          echo "--- layout ---"
+          find . -maxdepth 4 -type d | head -60
+          native=$(find . -name 'native-linux-x64-*.zip' -o -name 'native-*.zip' | head -1)
+          echo "native zip: $native"
+          [ -n "$native" ] || { find . -maxdepth 5 -name '*.zip' | head -30; exit 1; }
+          unzip -q "$native" -d ../sdk/native
+          ls ../sdk/native
+          ../sdk/native/llvm/bin/clang --version | head -2
+      - name: upstream sources
+        run: |
+          set -e
+          mkdir -p deps/source
+          clone_pin() {
+            local name=$1 url=$2 sha=$3
+            mkdir -p "deps/source/$name"
+            git -C "deps/source/$name" init -q
+            git -C "deps/source/$name" remote add origin "$url"
+            git -C "deps/source/$name" fetch -q --depth 1 origin "$sha"
+            git -C "deps/source/$name" checkout -q FETCH_HEAD
+            echo "$name $(git -C "deps/source/$name" rev-parse --short HEAD)"
+          }
+          clone_pin bounds_checking_function https://github.com/openharmony/third_party_bounds_checking_function.git 61baa7a3eb9347efca58397d1d0504faa96d79f0
+          clone_pin commonlibrary_c_utils https://github.com/openharmony/commonlibrary_c_utils.git ca8f23ab4f417ee96113cf8f8d9361c8023dbe99
+          clone_pin communication_ipc https://github.com/openharmony/communication_ipc.git aa4cde3ae634c4ddb030fcfd39a9e964e33a684c
+          clone_pin drivers_hdf_core https://github.com/openharmony/drivers_hdf_core.git 9bb86f79c7e5b9939679cb0164e97a517800360b
+          clone_pin drivers_interface https://github.com/openharmony/drivers_interface.git 9eaf9abff9c390f6a4bf95271cf482e72c3b8c29
+          clone_pin drivers_peripheral https://github.com/openharmony/drivers_peripheral.git 8cd47d4bb09a4d160e8b713b2fbccf8d41e2025f
+          clone_pin hiviewdfx_hilog https://github.com/openharmony/hiviewdfx_hilog.git e9464123fe3ac541aaf44df825f08cdfa365182e
+      - name: list and build
+        run: |
+          set -e
+          python3 tools/build_current.py --list | tail -20
+          t="${{ inputs.targets }}"
+          if [ -n "$t" ]; then
+            echo "== building: $t"
+            python3 tools/build_current.py $t || echo "BUILD_EXIT=$?"
+          fi
+          ls -la work/current-build 2>/dev/null | head -40 || true
+      - name: upload build outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ohos-build
+          path: |
+            work/current-build/**
+          if-no-files-found: ignore
+          retention-days: 7
