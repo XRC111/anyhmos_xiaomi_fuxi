@@ -1,0 +1,39 @@
+{
+  "path": "/system/lib64/libdistributeddatasvcfwk.z.so",
+  "input_sha256": "1b78114671b4be3f7e4515f857ce8cdee1da920752990f7f26b509586f7f3dbd",
+  "output_sha256": "9dcad7a93f73018d894abdfd44f746cd092869eac8db0b2072c7b1dac0781950",
+  "changes": [
+    {
+      "offset": 101861,
+      "before": "6c696268756b7373646b2e7a2e736f00",
+      "after": "6c696264626b6579732e736f00000000"
+    },
+    {
+      "offset": 58185,
+      "before": "486b7347656e657261746552616e646f6d00",
+      "after": "446b7347656e657261746552616e646f6d00"
+    },
+    {
+      "offset": 58270,
+      "before": "486b7347656e65726174654b657900",
+      "after": "446b7347656e65726174654b657900"
+    },
+    {
+      "offset": 58285,
+      "before": "486b734b6579457869737400",
+      "after": "446b734b6579457869737400"
+    },
+    {
+      "offset": 58297,
+      "before": "486b73456e637279707400",
+      "after": "446b73456e637279707400"
+    },
+    {
+      "offset": 58308,
+      "before": "486b734465637279707400",
+      "after": "446b734465637279707400"
+    }
+  ],
+  "adapted_from": "patches/donor/gem-w00-111-sp12/libdistributeddatasvcfwk.z.so.json",
+  "device_validated": false
+}

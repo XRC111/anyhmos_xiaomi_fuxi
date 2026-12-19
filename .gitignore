@@ -16,6 +16,7 @@ node_modules/
 *.so
 *.so.*
 !/patches/donor/gem-w00-111-sp12/*.json
+!/patches/donor/grl-al10d-111/*.json
 !/patches/donor/*.json
 *.ko
 *.o

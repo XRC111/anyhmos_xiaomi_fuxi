@@ -1,0 +1,24 @@
+{
+  "path": "/system/lib64/librender_service_base.z.so",
+  "input_sha256": "d1482a820092766eb52f77f8268f21dd9eea7149045669553c7aaa66ca6c9b07",
+  "output_sha256": "f5a160f6a28e3b073fdec71d53175af8563a439c94e992d38ddc5a769b9a26a7",
+  "changes": [
+    {
+      "offset": 4427004,
+      "before": "21008052",
+      "after": "01008052"
+    },
+    {
+      "offset": 4059136,
+      "before": "09009052",
+      "after": "09008452"
+    },
+    {
+      "offset": 4057716,
+      "before": "e9008052",
+      "after": "e9028052"
+    }
+  ],
+  "adapted_from": "patches/donor/gem-w00-111-sp12/librender_service_base.z.so.json",
+  "device_validated": false
+}

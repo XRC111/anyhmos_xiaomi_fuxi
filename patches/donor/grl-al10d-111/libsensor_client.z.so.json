@@ -1,0 +1,14 @@
+{
+  "path": "/system/lib64/platformsdk/libsensor_client.z.so",
+  "input_sha256": "406b38cef7dc5fd1d4102d7fcc09e3cc1e96069bcacc8d4f219538a0a648446c",
+  "output_sha256": "58fad91f794a9fd4c13c54fbb01868e5c2e1f869d1c21d7aea33de7a8df1c977",
+  "changes": [
+    {
+      "offset": 135188,
+      "before": "a93e40f9",
+      "after": "a91640f9"
+    }
+  ],
+  "adapted_from": "patches/donor/gem-w00-111-sp12/libsensor_client.z.so.json",
+  "device_validated": false
+}

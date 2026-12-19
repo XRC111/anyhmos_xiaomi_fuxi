@@ -1,0 +1,30 @@
+{
+  "path": "/system/lib64/libtime_system_ability.z.so",
+  "input_sha256": "bfc03000b6475c635b7fa0184ee87aba1d1e91b99eae4a16b0eb0eb64b15326d",
+  "output_sha256": "f9000b88a791c4ba04d47156a944d50b4f0e80a690e11b9ce9acec62f9d508fc",
+  "changes": [
+    {
+      "offset": 242772,
+      "before": "80018052",
+      "after": "00008012"
+    },
+    {
+      "offset": 242776,
+      "before": "01008152",
+      "after": "607a34b8"
+    },
+    {
+      "offset": 242780,
+      "before": "03000014",
+      "after": "3a000014"
+    }
+  ],
+  "adapted_from": "patches/donor/gem-w00-111-sp12/libtime_system_ability.z.so.json",
+  "relocation_evidence": [
+    {
+      "kind": "manual_grl_mapping",
+      "note": "GRL site 0x3b454 has the GEM sequence mov w0,#0xc; mov w1,#0x800; b +0xc (the other mov w0,#0xc hit at 0x29670 is followed by bl, not b). After the patch the branch targets 0x3b45c+0xE8=0x3b544, the same +0xE8 delta the GEM recipe uses."
+    }
+  ],
+  "device_validated": false
+}

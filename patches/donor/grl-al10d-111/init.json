@@ -1,0 +1,14 @@
+{
+  "path": "/system/bin/init",
+  "input_sha256": "1b6c3e6c22805e4c07ce457426c60d4d02e0fffc1a5506e420f64c2be081ea2e",
+  "output_sha256": "f0ac703834070f1acb5381ab3c8b79216b82d06bb20cb30862403213418c1bb5",
+  "changes": [
+    {
+      "offset": 36701,
+      "before": "6574632f696e697400",
+      "after": "6574632f73686e6700"
+    }
+  ],
+  "adapted_from": "patches/donor/gem-w00-111-sp12/init.json",
+  "device_validated": false
+}

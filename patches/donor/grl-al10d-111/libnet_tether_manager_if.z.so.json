@@ -1,0 +1,14 @@
+{
+  "path": "/system/lib64/platformsdk/libnet_tether_manager_if.z.so",
+  "input_sha256": "1ab6efc07ab21fa27456617ecdbb2c8f43a4f48a1f11bce4184741820c72e302",
+  "output_sha256": "ab447c1af64c61f73b8a7734e1dfff0659bdb72fbf01b5e1e5b51295f7b261dc",
+  "changes": [
+    {
+      "offset": 28880,
+      "before": "e91240f9",
+      "after": "e91640f9"
+    }
+  ],
+  "adapted_from": "patches/donor/gem-w00-111-sp12/libnet_tether_manager_if.z.so.json",
+  "device_validated": false
+}
