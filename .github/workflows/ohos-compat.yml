@@ -41,11 +41,14 @@ jobs:
           aarch64-linux-gnu-gcc --version | head -1
           python3 --version
       - name: OpenHarmony SDK 6.0 (native)
+        timeout-minutes: 20
         run: |
           set -euo pipefail
           mkdir -p sdk-dl sdk
           cd sdk-dl
-          curl -fsSL -o sdk.tar.gz "https://repo.huaweicloud.com/openharmony/os/6.0-Release/ohos-sdk-windows_linux-public.tar.gz"
+          # Retry and abort a stalled transfer instead of hanging the job for hours.
+          curl -fSL --retry 3 --retry-delay 3 --connect-timeout 30 --speed-time 30 --speed-limit 10240 \
+            -o sdk.tar.gz "https://repo.huaweicloud.com/openharmony/os/6.0-Release/ohos-sdk-windows_linux-public.tar.gz"
           echo "a315834ac133625efc912bd078f3e2b2550868d04aef1b5aa4f9679c8b3c9d8e  sdk.tar.gz" | sha256sum -c -
           tar xzf sdk.tar.gz
           echo "--- layout ---"
