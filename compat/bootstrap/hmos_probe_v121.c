@@ -116,7 +116,8 @@ static ssize_t readfile(const char *p,char *b,size_t n) {
 /* Use the device's own product sku as ohos.boot.hardware; keep sheng as fallback. */
 static void hardware_sku(char *out,size_t cap) {
     char b[32768];const char *key="androidboot.hardware.sku = \"";
-    if(!cap)return;snprintf(out,cap,"sheng");
+    if(!cap)return;
+    snprintf(out,cap,"sheng");
     if(readfile("/proc/bootconfig",b,sizeof(b))<=0)return;
     const char *p=strstr(b,key);if(!p)return;p+=strlen(key);
     const char *e=strchr(p,'"');if(!e||e==p)return;

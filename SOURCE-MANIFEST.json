@@ -454,8 +454,8 @@
     },
     {
       "path": "compat/bootstrap/hmos_probe_v121.c",
-      "bytes": 74418,
-      "sha256": "0ef58b6ac6537ee8361f7309b0a9883aa8ab82c8334faeeb704d00f74b123e28"
+      "bytes": 74423,
+      "sha256": "5f44a32a29756b9732098d9c47f6cc65c23561e74397cae5a3ee8ab5ceb9dc73"
     },
     {
       "path": "compat/bootstrap/init_entry.c",
