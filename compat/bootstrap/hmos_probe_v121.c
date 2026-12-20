@@ -113,6 +113,16 @@ static ssize_t readfile(const char *p,char *b,size_t n) {
     int fd=open(p,O_RDONLY|O_CLOEXEC);if(fd<0)return -1;
     ssize_t z=read(fd,b,n-1);close(fd);if(z>=0)b[z]=0;return z;
 }
+/* Use the device's own product sku as ohos.boot.hardware; keep sheng as fallback. */
+static void hardware_sku(char *out,size_t cap) {
+    char b[32768];const char *key="androidboot.hardware.sku = \"";
+    if(!cap)return;snprintf(out,cap,"sheng");
+    if(readfile("/proc/bootconfig",b,sizeof(b))<=0)return;
+    const char *p=strstr(b,key);if(!p)return;p+=strlen(key);
+    const char *e=strchr(p,'"');if(!e||e==p)return;
+    size_t len=(size_t)(e-p);if(len>=cap)len=cap-1;
+    memcpy(out,p,len);out[len]=0;
+}
 static int put(const char *p,const char *v) {
     int fd=open(p,O_WRONLY|O_CLOEXEC);if(fd<0)return -1;
     ssize_t n=write(fd,v,strlen(v));int e=errno;close(fd);errno=e;return n==(ssize_t)strlen(v)?0:-1;
@@ -733,11 +743,16 @@ static int hmos_root(void) {
     char cfg[32768];if(readfile("/hmos-init-debug.cfg",cfg,sizeof(cfg))<0)return -1;
     if(textfile("/hmos-root/system/etc/init.cfg",cfg)<0||textfile("/hmos-root/system/etc/fstab.required","# Physical userdata already mounted by sheng bootstrap; never format here.\n")<0)return -1;
     if(textfile("/hmos-root/system/etc/param/sheng_debug.para","persist.init.debug.loglevel=0\n")<0)return -1;
+    char hw[64];hardware_sku(hw,sizeof(hw));
+    char extra[192];int extra_n=snprintf(extra,sizeof(extra)," ohos.boot.hardware=%s ohos.boot.selinux=permissive androidboot.selinux=permissive\n",hw);
+    if(extra_n<=0||(size_t)extra_n>=sizeof(extra))return -1;
     char cmdline[32768];if(readfile("/proc/cmdline",cmdline,sizeof(cmdline))<0)return -1;
-    size_t n=strlen(cmdline);if(n+150>=sizeof(cmdline))return -1;strcat(cmdline," ohos.boot.hardware=sheng ohos.boot.selinux=permissive androidboot.selinux=permissive\n");
+    size_t n=strlen(cmdline);if(n+(size_t)extra_n>=sizeof(cmdline))return -1;strcat(cmdline,extra);
     if(textfile("/hmos-ram/cmdline",cmdline)<0||mount("/hmos-ram/cmdline","/hmos-root/proc/cmdline",0,MS_BIND,0)<0)return -1;
     char bootconfig[32768];ssize_t z=readfile("/proc/bootconfig",bootconfig,sizeof(bootconfig));if(z<0)bootconfig[0]=0;
-    if(strlen(bootconfig)+150<sizeof(bootconfig)){strcat(bootconfig,"\nohos.boot.hardware = \"sheng\"\nohos.boot.selinux = \"permissive\"\n");if(textfile("/hmos-ram/bootconfig",bootconfig)<0||mount("/hmos-ram/bootconfig","/hmos-root/proc/bootconfig",0,MS_BIND,0)<0)return -1;}
+    char bc_extra[192];int bc_n=snprintf(bc_extra,sizeof(bc_extra),"\nohos.boot.hardware = \"%s\"\nohos.boot.selinux = \"permissive\"\n",hw);
+    if(bc_n<=0||(size_t)bc_n>=sizeof(bc_extra))return -1;
+    if(strlen(bootconfig)+(size_t)bc_n<sizeof(bootconfig)){strcat(bootconfig,bc_extra);if(textfile("/hmos-ram/bootconfig",bootconfig)<0||mount("/hmos-ram/bootconfig","/hmos-root/proc/bootconfig",0,MS_BIND,0)<0)return -1;}
     put("/sys/fs/selinux/enforce","0");
     note("HMOS debug root prepared: RAM overlays, direct whole-partition ext4 userdata, RAM metadata");return 0;
 }

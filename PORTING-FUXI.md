@@ -69,3 +69,19 @@ bluetooth_a-> sde8         bluetooth_b-> sde38
 5. **fuxi 的 fuxi.dtb / vendor_dlkm** 等本机固件。
 
 没有 1–3 就没法编译任何 compat 库；没有 4 就不能碰设备的三个启动分区。
+
+## 5. 已开始的本机适配（尚未上机验证）
+
+- `compat/display/composer_vdi.cpp`：初始化不再写死 3048×2032，接受 DSI 首选模式并要求宽度为偶数（分屏扫描）；
+  fuxi 的 1080×2400@120 可通过模式检查，仍保留 sheng 的 3048×2032 默认。
+- `compat/bootstrap/hmos_probe_v121.c`：`ohos.boot.hardware` 改为从 `/proc/bootconfig` 的
+  `androidboot.hardware.sku` 推导（sheng 仍为 `sheng`，fuxi 为 `fuxi`），cmdline 与 bootconfig 注入同步。
+- `runtime/compat/graphics/mark-boot-success-v135.sh`：内核版本接受 5.15 系列（fuxi 为 5.15.195），
+  产品 sku 接受 `sheng` / `fuxi`。
+- `.github/workflows/ohos-compat.yml`：修正 OpenHarmony SDK `native/` 解压层级，去掉吞掉构建失败的
+  `|| echo`，并缓存 SDK 压缩包；默认目标扩到 19 个无需 donor 库的 compat 目标
+  （`bootstrap`、`init-entry`、`display-wake`、`touch-launcher`、`audio-*`、`pd-mapper`、`wifi-*`、
+  `storage-*`、服务 launcher、`bluetooth-vendor`），已实际编译通过。
+
+仍然待做：ST FTM5 触摸协议接入、fuxi 面板/音频/传感器参数、fuxi 启动三件套打包，以及 GRL-AL10D donor
+库在 CI 中的拉取（`XRC111/fuxi-donor-libs` 目前不可见）。

@@ -6,8 +6,9 @@ R=/hmos-root
 D=/compat/bootcontrol-v135
 [ "$#" -eq 1 ] || exit 31
 [ "$1" = "$($B cat /proc/sys/kernel/random/boot_id)" ] || exit 32
-[ "$($B uname -r)" = 5.15.178-android13-8-00021-g6f2f96be86b9-ab13729987 ] || exit 33
-$B grep -q '^androidboot.hardware.sku = "sheng"$' /proc/bootconfig
+# sheng runs 5.15.178, fuxi 5.15.195; accept the 5.15 series on both boards.
+case "$($B uname -r)" in 5.15.*) ;; *) exit 33 ;; esac
+$B grep -Eq '^androidboot\.hardware\.sku = "(sheng|fuxi)"$' /proc/bootconfig
 completed=$($B chroot "$R" /system/bin/param get bootevent.boot.completed)
 [ "$(echo "$completed" | $B tr -d ' \r\n')" = true ] || exit 34
 # 仅接受状态接口确认解锁后产生的完整记录

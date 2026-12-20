@@ -11,7 +11,7 @@ on:
     inputs:
       targets:
         description: "build_current.py targets (space separated; empty = list only)"
-        default: "bootstrap init-entry"
+        default: "bootstrap init-entry display-wake touch-launcher audio-vdi audio-loader audio-manager audio-hdi audio-launcher pd-mapper wifi-category wifi-contract storage-launcher storage-no-tee native_render_launcher native_brightness_launcher native_bundle_cli boot-launcher bluetooth-vendor"
         type: string
 
 permissions:
@@ -40,15 +40,22 @@ jobs:
           sudo apt-get install -y -qq gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu unzip
           aarch64-linux-gnu-gcc --version | head -1
           python3 --version
+      - name: Cache OpenHarmony SDK tarball
+        uses: actions/cache@v4
+        with:
+          path: sdk-dl/sdk.tar.gz
+          key: ohos-sdk-6.0-public-a315834ac1
       - name: OpenHarmony SDK 6.0 (native)
         timeout-minutes: 20
         run: |
           set -euo pipefail
           mkdir -p sdk-dl sdk
           cd sdk-dl
-          # Retry and abort a stalled transfer instead of hanging the job for hours.
-          curl -fSL --retry 3 --retry-delay 3 --connect-timeout 30 --speed-time 30 --speed-limit 10240 \
-            -o sdk.tar.gz "https://repo.huaweicloud.com/openharmony/os/6.0-Release/ohos-sdk-windows_linux-public.tar.gz"
+          if [ ! -f sdk.tar.gz ]; then
+            # Retry and abort a stalled transfer instead of hanging the job for hours.
+            curl -fSL --retry 3 --retry-delay 3 --connect-timeout 30 --speed-time 30 --speed-limit 10240 \
+              -o sdk.tar.gz "https://repo.huaweicloud.com/openharmony/os/6.0-Release/ohos-sdk-windows_linux-public.tar.gz"
+          fi
           echo "a315834ac133625efc912bd078f3e2b2550868d04aef1b5aa4f9679c8b3c9d8e  sdk.tar.gz" | sha256sum -c -
           tar xzf sdk.tar.gz
           echo "--- layout ---"

@@ -231,7 +231,9 @@ int Initialize()
         }
         drmModeFreePlaneResources(planes);
     }
-    if (!connector || !crtc || !plane || !secondPlane || mode.hdisplay != 3048 || mode.vdisplay != 2032 || drmModeCreatePropertyBlob(drm, &mode, sizeof(mode), &modeBlob)) {
+    // Panel geometry comes from the DSI preferred mode (sheng 3048x2032, fuxi 1080x2400);
+    // split scanout needs an even width for its two halves.
+    if (!connector || !crtc || !plane || !secondPlane || !mode.hdisplay || !mode.vdisplay || (mode.hdisplay & 1) || drmModeCreatePropertyBlob(drm, &mode, sizeof(mode), &modeBlob)) {
         Log("no usable display"); CleanupDrm(); return FAIL;
     }
     for (auto item : {std::make_pair(crtc,uint32_t(DRM_MODE_OBJECT_CRTC)), std::make_pair(connector,uint32_t(DRM_MODE_OBJECT_CONNECTOR))}) {
