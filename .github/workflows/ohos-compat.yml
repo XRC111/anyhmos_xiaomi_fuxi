@@ -42,8 +42,8 @@ jobs:
           python3 --version
       - name: OpenHarmony SDK 6.0 (native)
         run: |
-          set -e
-          mkdir -p sdk-dl sdk/native
+          set -euo pipefail
+          mkdir -p sdk-dl sdk
           cd sdk-dl
           curl -fsSL -o sdk.tar.gz "https://repo.huaweicloud.com/openharmony/os/6.0-Release/ohos-sdk-windows_linux-public.tar.gz"
           echo "a315834ac133625efc912bd078f3e2b2550868d04aef1b5aa4f9679c8b3c9d8e  sdk.tar.gz" | sha256sum -c -
@@ -53,9 +53,10 @@ jobs:
           native=$(find . -name 'native-linux-x64-*.zip' -o -name 'native-*.zip' | head -1)
           echo "native zip: $native"
           [ -n "$native" ] || { find . -maxdepth 5 -name '*.zip' | head -30; exit 1; }
-          unzip -q "$native" -d ../sdk/native
+          # The zip contains a top-level native/ directory; extract into sdk/ so SHENG_SDK=sdk/native.
+          unzip -q "$native" -d ../sdk
           ls ../sdk/native
-          ../sdk/native/llvm/bin/clang --version | head -2
+          ../sdk/native/llvm/bin/clang --version
       - name: upstream sources
         run: |
           set -e
@@ -78,14 +79,14 @@ jobs:
           clone_pin hiviewdfx_hilog https://github.com/openharmony/hiviewdfx_hilog.git e9464123fe3ac541aaf44df825f08cdfa365182e
       - name: list and build
         run: |
-          set -e
-          python3 tools/build_current.py --list | tail -20
+          set -euo pipefail
+          python3 tools/build_current.py --list
           t="${{ inputs.targets }}"
           if [ -n "$t" ]; then
             echo "== building: $t"
-            python3 tools/build_current.py $t || echo "BUILD_EXIT=$?"
+            python3 tools/build_current.py $t
           fi
-          ls -la work/current-build 2>/dev/null | head -40 || true
+          ls -la work/current-build
       - name: upload build outputs
         if: always()
         uses: actions/upload-artifact@v4
