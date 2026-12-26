@@ -144,8 +144,7 @@ jobs:
             -Dperfetto=false \
             -Dxmlconfig=disabled \
             -Dshader-cache=disabled \
-            -Dtools= \
-            -Dmesa-clc=disabled
+            -Dtools=
           ninja -C mesa-build src/freedreno/vulkan/libvulkan_freedreno.so -j "$(nproc)"
           ls -lh mesa-build/src/freedreno/vulkan/libvulkan_freedreno.so
           cp mesa-build/src/freedreno/vulkan/libvulkan_freedreno.so .
