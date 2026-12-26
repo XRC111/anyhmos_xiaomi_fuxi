@@ -262,16 +262,18 @@ jobs:
         run: python3 tools/donor-adapt/test_stage_fuxi_unixnu.py
       - name: qemu-user smoke test built AArch64 static binaries
         run: |
-          set -u
+          set +e
           sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static
           hp=$(find compat-build -name 'fuxi-hmos-probe' -type f -print -quit)
           echo "found binary: hp=$hp"
-          file "$hp"
+          ls -la "$hp"
           out=$(qemu-aarch64-static "$hp" --sha-selftest 2>&1); rc=$?
           clean=$(printf '%s' "$out" | tr -d ' \r\n')
           echo "sha-selftest rc=$rc raw='$out' clean='$clean'"
           [ "$rc" = 0 ] && [ "$clean" = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" ] || exit 1
-          qemu-aarch64-static "$hp" --fork-selftest
+          out2=$(qemu-aarch64-static "$hp" --fork-selftest 2>&1); rc2=$?
+          echo "fork-selftest rc=$rc2 out='$out2'"
+          [ "$rc2" = 0 ] || exit 1
           echo "FUXI_HMOS_PROBE_QEMU_SMOKE_OK"
       - name: upload stage-1 bundles
         if: always()
