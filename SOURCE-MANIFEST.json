@@ -19,8 +19,8 @@
     },
     {
       "path": ".github/workflows/ohos-full-compat.yml",
-      "bytes": 9355,
-      "sha256": "44116b5ded98f9e9c6ff716331711dc5036f5c5ee5609657fe7dcffbce8bb866"
+      "bytes": 10563,
+      "sha256": "30a80e529c32280354efe1d4d792e0ee6ea555e17a264779fd292d571842ed50"
     },
     {
       "path": ".gitignore",

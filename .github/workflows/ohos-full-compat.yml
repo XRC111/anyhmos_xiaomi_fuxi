@@ -66,10 +66,38 @@ jobs:
           fi
           echo "a315834ac133625efc912bd078f3e2b2550868d04aef1b5aa4f9679c8b3c9d8e  sdk.tar.gz" | sha256sum -c -
           tar xzf sdk.tar.gz
-          native=$(find . -name 'native-linux-x64-*.zip' -o -name 'native-*.zip' | head -1)
-          unzip -q "$native" -d ../sdk
-          ../sdk/native/llvm/bin/clang --version
-          ls ../sdk/native/llvm/bin | head -30
+          cd ..
+          python3 - <<'PY'
+          import glob, os, zipfile, shutil
+          zips = sorted(glob.glob('sdk-dl/**/*native*.zip', recursive=True))
+          chosen = None
+          for z in zips:
+              with zipfile.ZipFile(z) as f:
+                  names = f.namelist()
+              hits = [n for n in names if n.endswith('llvm/bin/clang')]
+              if hits:
+                  chosen = (z, hits[0][: -len('llvm/bin/clang')].rstrip('/'))
+                  break
+          if not chosen:
+              raise SystemExit(f'no native linux zip with llvm/bin/clang among {zips}')
+          z, top = chosen
+          print('native zip:', z, 'root prefix:', top)
+          tmp = os.path.abspath('sdk/_extract')
+          if os.path.exists(tmp):
+              shutil.rmtree(tmp)
+          with zipfile.ZipFile(z) as f:
+              members = [n for n in f.namelist() if n.startswith(top + '/') or not top]
+              f.extractall(tmp, members)
+          shutil.rmtree('sdk/native', ignore_errors=True)
+          if top:
+              shutil.move(os.path.join(tmp, top), 'sdk/native')
+          else:
+              shutil.move(tmp, 'sdk/native')
+          shutil.rmtree(tmp, ignore_errors=True)
+          assert os.path.isfile('sdk/native/llvm/bin/clang'), 'sdk/native/llvm/bin/clang missing after extract'
+          PY
+          sdk/native/llvm/bin/clang --version
+          ls sdk/native/llvm/bin | head -30
 
       - name: public upstream sources
         run: |
