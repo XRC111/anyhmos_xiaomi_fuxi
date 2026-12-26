@@ -517,7 +517,19 @@ static void usb_setup(void) {
     const char *g="/config/usb_gadget/hmos_probe";makedir(g);char p[512];
 #define ATTR(k,v) do{snprintf(p,sizeof(p),"%s/%s",g,k);if(put(p,v)<0)note("USB attr %s: %s",k,strerror(errno));}while(0)
     ATTR("idVendor","0x1d6b");ATTR("idProduct","0x0104");ATTR("bcdUSB","0x0200");ATTR("bcdDevice","0x0100");ATTR("bDeviceClass","0x02");
-    makedir("/config/usb_gadget/hmos_probe/strings/0x409");ATTR("strings/0x409/serialnumber","sheng-hmos-probe");ATTR("strings/0x409/manufacturer","Local bring-up");ATTR("strings/0x409/product","sheng HMOS early log");
+    makedir("/config/usb_gadget/hmos_probe/strings/0x409");ATTR("strings/0x409/serialnumber",
+#ifdef SHENG_FUXI_LOOP_ROOT
+        "fuxi-hmos-probe"
+#else
+        "sheng-hmos-probe"
+#endif
+    );ATTR("strings/0x409/manufacturer","Local bring-up");ATTR("strings/0x409/product",
+#ifdef SHENG_FUXI_LOOP_ROOT
+        "fuxi HMOS stage-1 log"
+#else
+        "sheng HMOS early log"
+#endif
+    );
     makedir("/config/usb_gadget/hmos_probe/configs/c.1");ATTR("configs/c.1/MaxPower","250");
     makedir("/config/usb_gadget/hmos_probe/functions/acm.usb0");
     if(access("/config/usb_gadget/hmos_probe/functions/acm.usb0/port_num",F_OK)){note("FAIL USB ACM function unavailable");return;}
@@ -706,6 +718,13 @@ static void ipc_load(void) {
                 |O_NOFOLLOW
 #endif
     );if(fd<0){note("IPC candidate missing: %s",strerror(errno));return;}
+#ifdef SHENG_FUXI_LOOP_ROOT
+    {struct stat fst;if(fstat(fd,&fst)==0){
+        size_t sz=(size_t)fst.st_size;if(sz>0&&sz<(64u*1024u*1024u)){
+            uint8_t *buf=malloc(sz);if(buf){size_t got=0;while(got<sz){ssize_t r=pread(fd,buf+got,sz-got,(off_t)got);if(r<=0)break;got+=(size_t)r;}
+                uint8_t sum[32];sha256(buf,got,sum);char hex[65];for(int i=0;i<32;i++)snprintf(hex+i*2,3,"%02x",sum[i]);
+                note("FUXI IPC module file size=%lld bytes read=%zu sha256=%s",(long long)fst.st_size,got,hex);free(buf);}}}}
+#endif
 #if SHENG_IPC_ONEWAY_PID
     /* 校验失败时保留串口与恢复入口 */
     int verified=ipc_verified_fd(fd),saved=errno;close(fd);fd=verified;
@@ -1159,5 +1178,12 @@ int main(int argc,char **argv) {
     note("AUTOSTART loading verified IPC module before native init");
     ipc_load();trace_requested=3;
 #endif
-    time_t flush_second=-1;for(;;){drain();watchdog();hilog_tick();serial_tick();command_tick();ipc_test_tick();if(ipc_requested){ipc_requested=0;if(getpid()==1&&!trace_hmos)ipc_load();else note("IPC LOAD rejected after OS handoff");}if(ipc_test_requested){int which=ipc_test_requested;ipc_test_requested=0;if(getpid()==1&&!trace_hmos)ipc_test(which);else note("IPC contracts only run before native OS handoff");}if(trace_requested&&getpid()==1&&ipc_pid==0&&ipc_test_pid==0&&command_pid==0){int kind=trace_requested-1;trace_requested=0;trace_handoff(kind);}if(traced_pid>0)trace_poll();else reap_children();struct timespec ts;clock_gettime(CLOCK_MONOTONIC,&ts);if(ts.tv_sec!=flush_second){flush_second=ts.tv_sec;runtime_persistent();if(traced_pid<=0){discover();persistent();usb_setup();}if(logfd>=0)fsync(logfd);}struct pollfd p={.fd=kmsg,.events=POLLIN};struct timespec delay={.tv_nsec=traced_pid>0&&!trace_held&&(trace_syscalls||trace_followers_active())?100000:5000000};ppoll(&p,1,&delay,NULL);}
+#ifdef SHENG_FUXI_LOOP_ROOT
+    time_t fuxi_loop_t0;{struct timespec t0;clock_gettime(CLOCK_MONOTONIC,&t0);fuxi_loop_t0=t0.tv_sec;}
+#endif
+    time_t flush_second=-1;for(;;){drain();watchdog();hilog_tick();serial_tick();command_tick();ipc_test_tick();if(ipc_requested){ipc_requested=0;if(getpid()==1&&!trace_hmos)ipc_load();else note("IPC LOAD rejected after OS handoff");}if(ipc_test_requested){int which=ipc_test_requested;ipc_test_requested=0;if(getpid()==1&&!trace_hmos)ipc_test(which);else note("IPC contracts only run before native OS handoff");}
+#ifdef SHENG_FUXI_LOOP_ROOT
+    if(trace_requested&&getpid()==1&&ipc_pid>0){struct timespec tn;clock_gettime(CLOCK_MONOTONIC,&tn);if(tn.tv_sec-fuxi_loop_t0>25){note("FUXI IPC load did not finish within 25s; killing loader pid=%ld so native init handoff is not blocked",(long)ipc_pid);kill(ipc_pid,SIGKILL);}}
+#endif
+    if(trace_requested&&getpid()==1&&ipc_pid==0&&ipc_test_pid==0&&command_pid==0){int kind=trace_requested-1;trace_requested=0;trace_handoff(kind);}if(traced_pid>0)trace_poll();else reap_children();struct timespec ts;clock_gettime(CLOCK_MONOTONIC,&ts);if(ts.tv_sec!=flush_second){flush_second=ts.tv_sec;runtime_persistent();if(traced_pid<=0){discover();persistent();usb_setup();}if(logfd>=0)fsync(logfd);}struct pollfd p={.fd=kmsg,.events=POLLIN};struct timespec delay={.tv_nsec=traced_pid>0&&!trace_held&&(trace_syscalls||trace_followers_active())?100000:5000000};ppoll(&p,1,&delay,NULL);}
 }
