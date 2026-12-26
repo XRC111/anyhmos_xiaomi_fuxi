@@ -135,7 +135,11 @@ bluetooth_a-> sde8         bluetooth_b-> sde38
    94581 等），在 GRL 上会直接 `INPUT_MISMATCH` 退出。需要用我们已验证的 GRL 配方（13/17 已通过
    `apply_guarded_elf_patch.py`）生成 GRL 版本的替换脚本，并处理剩余 4 条未锚定配方。
 3. GPU 用户态（Turnip/Zink `libvulkan_freedreno.so`、`zink-runtime`、`libEGL_impl`）尚未构建（`external/patches/source--mesa3d.patch`
-   基于公开 `openharmony/third_party_mesa3d`）；以及 ST FTM5 触摸协议替换 Novatek `nvt_touch_core.cpp`。
+   基于公开 `openharmony/third_party_mesa3d`）。
+   触摸桥接已新增 `touch-fuxi`（`compat/touch/evdev_bridge.c` → `fuxi-evdev-bridge`，静态 musl，47/47 目标 CI #14 通过）：
+   直接读取 fuxi ST FTM5 内核驱动的标准 Linux evdev 多点触摸（不依赖 sheng `/dev/xiaomi-touch` 私有 mmap/Novatek 原始帧），
+   通过 uinput 创建 `Fuxi Compat Touchscreen` 节点并 `chown 6696` 发布到 `/hmos-root/dev/input` 供 OHOS MMI 使用；
+   支持环境变量 `FUXI_TOUCH_OUT_XMAX/OUT_YMAX/FLIP_Y/SWAP_XY` 在设备上直接调坐标缩放与方向。尚未上机实测。
 4. 内核 IPC 模块 `sheng_hmos_ipc.ko` 与目标内核匹配：现有模块严格按 GKI `5.15.178-android13-8`
    （`kernel.config` + Google `vmlinux.symvers` CRC 全部核对通过、含 `__cfi_check`）编译；本机当前跑自定义
    `5.15.195-MorizukiNeko`（`MODVERSIONS=y`、`CFI_CLANG=y`、`EROFS_FS=y`）。首次上机先做模块加载测试与串口日志检查，
