@@ -61,6 +61,11 @@ def commands(out, default_display_route=0):
             flags=['-nostdlib','-static','-Os','-fno-stack-protector','-fno-builtin',
                    '-Wl,-e,_start,-z,noexecstack,--build-id=none']
         result[key]=['aarch64-linux-gnu-gcc',*flags,str(ROOT/source),'-o',str(out/output)]
+    # fuxi-specific bootstrap: never touches super or userdata; loop-mounts EROFS donor images
+    # from an ext4 partition named "unixnu" and keeps HarmonyOS /data on unixnu.
+    result['bootstrap-fuxi']=['aarch64-linux-gnu-gcc','-static','-O2','-Wall','-Wextra','-Werror',
+        '-DSHENG_FUXI_LOOP_ROOT',str(ROOT/'compat/bootstrap/hmos_probe_v121.c'),
+        '-o',str(out/'fuxi-hmos-probe')]
     display_inc = [ROOT/'compat/display',ROOT/'compat/display/include/vdi-only',
         ROOT/'compat/display/include',ROOT/'compat/display/include/display/buffer',
         UPSTREAM/'drivers_hdf_core/interfaces/inner_api/hdi/base',

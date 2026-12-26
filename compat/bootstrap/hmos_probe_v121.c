@@ -176,8 +176,44 @@ static void discover(void) {
         if(access(path,F_OK)&&symlink(dst,path)<0&&errno!=EEXIST)note("by-name %s: %s",p,strerror(errno));
     }closedir(d);
 }
+#ifdef SHENG_FUXI_LOOP_ROOT
+/* fuxi loop-root mode: the 32 GiB GPT partition named "unixnu" (sda33 on this unit) is the ONLY
+ * block storage this bootstrap mounts. Android's super (logical partitions) and userdata are
+ * never touched: donor EROFS .img files on unixnu's ext4 filesystem are loop-mounted read-only
+ * into /hmos/<part>, and HarmonyOS /data is a directory on unixnu bind-mounted to /hmos-root/data.
+ * unixnu must already be formatted ext4 (never auto-formatted here). */
+static int fuxi_mount_store(void) {
+    struct statfs fs;
+    makedir("/hmos-store");
+    if(mount("/dev/block/by-name/unixnu","/hmos-store","ext4",MS_NOSUID|MS_NODEV|MS_NOATIME,"")==0){
+        if(statfs("/hmos-store",&fs)==0&&(unsigned long)fs.f_type==0xef53UL){
+            note("FUXI store mounted /dev/block/by-name/unixnu -> /hmos-store (ext4)");
+            return 0;
+        }
+        note("FUXI unixnu is not ext4 (statfs type %lx); refusing", (unsigned long)fs.f_type);
+        umount2("/hmos-store",MNT_DETACH);
+        return -1;
+    }
+    if(errno==EBUSY){
+        if(statfs("/hmos-store",&fs)==0&&(unsigned long)fs.f_type==0xef53UL)return 0;
+    }
+    note("FUXI store mount failed: %s",strerror(errno));
+    return -1;
+}
+#endif
 static void persistent(void) {
     if(logfd>=0)return;
+#ifdef SHENG_FUXI_LOOP_ROOT
+    if(fuxi_mount_store()<0)return;
+    if(mkdirs("/hmos-store/logs")<0)return;
+    char id[128]="unknown";readfile("/proc/sys/kernel/random/boot_id",id,sizeof(id));id[strcspn(id,"\r\n")]=0;
+    snprintf(logpath,sizeof(logpath),"/hmos-store/logs/probe-%s.log",id);
+    logfd=open(logpath,O_CREAT|O_EXCL|O_WRONLY|O_CLOEXEC|O_DSYNC|O_NOFOLLOW,0600);
+    if(logfd<0&&errno==EEXIST)logfd=open(logpath,O_WRONLY|O_APPEND|O_CLOEXEC|O_NOFOLLOW,0600);
+    if(logfd<0)return;
+    history_write(logfd);disk_bytes=used;note("PERSISTENT_LOG=%s",logpath);fsync(logfd);
+    return;
+#else
     char b[128];if(readfile("/dev/block/by-name/metadata",b,sizeof(b))<0)return;
     const char *fs[]={"f2fs","mifs","ext4"};int ok=0;
     for(unsigned i=0;i<sizeof(fs)/sizeof(fs[0]);i++) {
@@ -191,6 +227,7 @@ static void persistent(void) {
     logfd=open(logpath,O_CREAT|O_EXCL|O_WRONLY|O_CLOEXEC|O_DSYNC|O_NOFOLLOW,0600);
     if(logfd<0)return;
     history_write(logfd);disk_bytes=used;note("PERSISTENT_LOG=%s",logpath);fsync(logfd);
+#endif
 }
 static int userdata_is_mounted(const char *device,const char *target) {
     /* Accept any normally formatted ext4 userdata, including a fresh UUID.
@@ -330,13 +367,70 @@ static int logical_part_index(const char *name) {
     }
     return -1;
 }
+#ifdef SHENG_FUXI_LOOP_ROOT
+/* Linux <linux/loop.h> ABI layout (aarch64). */
+#define LOOP_SET_FD 0x4C00UL
+#define LOOP_SET_STATUS64 0x4C04UL
+#define LOOP_CTL_GET_FREE 0x4C82UL
+struct fuxi_loop_info64 {
+    uint64_t lo_device,lo_inode,lo_rdevice,lo_offset,lo_sizelimit;
+    uint32_t lo_number,lo_enc_type,lo_enc_key_size,lo_flags;
+    char lo_file_name[64],lo_crypt_name[64],lo_enc_key[32];
+    uint64_t lo_init[2];
+};
+static char g_loop_dev[5][64];
+static int loop_attach_mount(const char *part) {
+    int pi=logical_part_index(part);
+    if(pi<0)return -1;
+    char img[256];snprintf(img,sizeof(img),"/hmos-store/images/%s.img",part);
+    if(access(img,R_OK)!=0){note("FUXI image missing %s (optional or not staged)",img);return -1;}
+    if(node_from_sys("/sys/class/misc/loop-control","/dev/loop-control",S_IFCHR)<0&&access("/dev/loop-control",F_OK)!=0){
+        note("FUXI /dev/loop-control unavailable");return -1;
+    }
+    int lc=open("/dev/loop-control",O_RDWR|O_CLOEXEC);
+    if(lc<0){note("FUXI open loop-control failed: %s",strerror(errno));return -1;}
+    int num=ioctl(lc,LOOP_CTL_GET_FREE);
+    close(lc);
+    if(num<0){note("FUXI LOOP_CTL_GET_FREE failed");return -1;}
+    char lpath[64];snprintf(lpath,sizeof(lpath),"/dev/block/loop%d",num);
+    if(mknod(lpath,S_IFBLK|0600,makedev(7,num))<0&&errno!=EEXIST){note("FUXI mknod %s failed: %s",lpath,strerror(errno));return -1;}
+    int lfd=open(lpath,O_RDWR|O_CLOEXEC);
+    if(lfd<0){note("FUXI open %s failed: %s",lpath,strerror(errno));return -1;}
+    int bfd=open(img,O_RDONLY|O_CLOEXEC);
+    if(bfd<0){note("FUXI open backing %s failed: %s",img,strerror(errno));close(lfd);return -1;}
+    int ok=(ioctl(lfd,LOOP_SET_FD,bfd)==0);
+    struct fuxi_loop_info64 li;bzero(&li,sizeof(li));
+    li.lo_flags=1; /* LO_FLAGS_READ_ONLY */
+    snprintf(li.lo_file_name,sizeof(li.lo_file_name),"unixnu/%s.img",part);
+    if(ok&&ioctl(lfd,LOOP_SET_STATUS64,&li)<0)note("FUXI LOOP_SET_STATUS64 %s failed: %s",part,strerror(errno));
+    close(bfd);close(lfd);
+    if(!ok){note("FUXI LOOP_SET_FD %s failed: %s",part,strerror(errno));return -1;}
+    char mp[128];snprintf(mp,sizeof(mp),"/hmos/%s",part);makedir(mp);
+    int r=mount(lpath,mp,"erofs",MS_RDONLY|MS_NOSUID|MS_NODEV,"");
+    note("FUXI loop mount %s -> %s (%s ro) result=%d errno=%d %s",lpath,mp,img,r,r<0?errno:0,r<0?strerror(errno):"OK");
+    if(r<0)return -1;
+    snprintf(g_loop_dev[pi],sizeof(g_loop_dev[pi]),"%s",lpath);
+    return 0;
+}
+static void fuxi_partitions_loop(void) {
+    if(fuxi_mount_store()<0){note("FUXI store unavailable; no loop images mounted (super NOT touched)");return;}
+    static const char *const wanted[]={"system","vendor","sys_prod","preload"};
+    for(unsigned i=0;i<sizeof(wanted)/sizeof(wanted[0]);i++)loop_attach_mount(wanted[i]);
+}
+#endif
 static int logical_source(const char *part,char *path,size_t capacity) {
+#ifdef SHENG_FUXI_LOOP_ROOT
+    int pi=logical_part_index(part);
+    if(pi>=0&&g_loop_dev[pi][0]){snprintf(path,capacity,"%s",g_loop_dev[pi]);return 0;}
+    errno=ENOENT;note("FUXI loop part not mounted: %s",part);return -1;
+#else
     struct stat st;
     snprintf(path,capacity,"/dev/mapper/hmos_%s%s",part,suffix);
     if(stat(path,&st)==0&&S_ISBLK(st.st_mode))return 0;
     snprintf(path,capacity,"/dev/mapper/hmos_%s",part);
     if(stat(path,&st)==0&&S_ISBLK(st.st_mode))return 0;
     errno=ENOENT;note("Missing required logical partition %s (active or shared)",part);return -1;
+#endif
 }
 static void partitions(const char *superpath,int inspect) {
     int fd=open(superpath,O_RDONLY|O_CLOEXEC);if(fd<0){note("super not found: %s",strerror(errno));return;}
@@ -703,9 +797,21 @@ static int hmos_root(void) {
     if(ram_overlay("/hmos/system","/hmos-root","root")<0)return -1;
     struct stat root_mode;if(stat("/hmos-root",&root_mode)<0)return -1;note("HMOS RAM root mode=%o uid=%u gid=%u",(unsigned)(root_mode.st_mode&07777),(unsigned)root_mode.st_uid,(unsigned)root_mode.st_gid);if((root_mode.st_mode&0777)!=0755){errno=EACCES;return -1;}
     const char *parts[]={"vendor","sys_prod","vendor_dlkm","preload"};
+#ifdef SHENG_FUXI_LOOP_ROOT
+    for(unsigned i=0;i<sizeof(parts)/sizeof(parts[0]);i++){
+        char lower[256],target[256];snprintf(lower,sizeof(lower),"/hmos/%s",parts[i]);snprintf(target,sizeof(target),"/hmos-root/%s",parts[i]);
+        int pi=loop_part_index(parts[i]);
+        if(pi<0||!g_loop_dev[pi][0]){if(mkdirs(target)<0)return -1;note("HMOS skip unmounted layer %s",parts[i]);continue;}
+        if(!strcmp(parts[i],"vendor")||!strcmp(parts[i],"vendor_dlkm")){
+            if(mkdirs(target)<0||mount(lower,target,0,MS_BIND,0)<0||mount(0,target,0,MS_BIND|MS_REMOUNT|MS_RDONLY|MS_NOSUID,0)<0)return -1;
+        }else if(ram_overlay(lower,target,parts[i])<0)return -1;
+    }
+#else
+    const char *parts[]={"vendor","sys_prod","vendor_dlkm","preload"};
     for(unsigned i=0;i<sizeof(parts)/sizeof(parts[0]);i++){char lower[256],target[256];snprintf(lower,sizeof(lower),"/hmos/%s",parts[i]);snprintf(target,sizeof(target),"/hmos-root/%s",parts[i]);if(!strcmp(parts[i],"vendor")||!strcmp(parts[i],"vendor_dlkm")){
             if(mkdirs(target)<0||mount(lower,target,0,MS_BIND,0)<0||mount(0,target,0,MS_BIND|MS_REMOUNT|MS_RDONLY|MS_NOSUID,0)<0)return -1;
         }else if(ram_overlay(lower,target,parts[i])<0)return -1;}
+#endif
     if(ram_mount("/hmos-root/data","mode=0771,size=256m")<0||ram_mount("/hmos-root/metadata","mode=0755,size=16m")<0||ram_mount("/hmos-root/log","mode=0755,size=64m")<0||ram_mount("/hmos-root/mnt","mode=0755,size=64m")<0||ram_mount("/hmos-root/storage","mode=0755,size=64m")<0)return -1;
     if(mount(0,"/hmos-root/mnt",0,MS_SLAVE,0)<0||ram_mount("/hmos-root/mnt/data","mode=0755,size=32m")<0||mount(0,"/hmos-root/mnt/data",0,MS_SHARED,0)<0||mkdirs("/hmos-root/mnt/sandbox")<0)return -1;
     if(mkdirs("/hmos-root/dev")<0||mount("tmpfs","/hmos-root/dev","tmpfs",MS_NOSUID,"mode=0755,size=32m")<0)return -1;
@@ -715,14 +821,23 @@ static int hmos_root(void) {
     if(mount("devpts","/hmos-root/dev/pts","devpts",0,"mode=0620,ptmxmode=0666")<0)return -1;
     if(symlink("pts/ptmx","/hmos-root/dev/ptmx")<0&&errno!=EEXIST)return -1;
     /* Mount the whole ext4 userdata partition; no special UUID is required. */
+#ifdef SHENG_FUXI_LOOP_ROOT
+    if(graphics_run_script("/graphics/init-data-fuxi.sh")<0)return -1;
+#else
     if(graphics_run_script("/graphics/init-userdata-ext4.sh")<0)return -1;
+#endif
     const char *state_dirs[]={"/hmos-root/dev/__parameters__","/hmos-root/data/service/el0/startup/init","/hmos-root/data/service/el1/startup/parameters","/hmos-root/data/local/tmp","/hmos-root/data/service/el1/public","/hmos-root/data/app/el1","/hmos-root/data/storage/el1","/hmos-root/data/storage/el2","/hmos-root/data/service/el1/public/for-all-app","/hmos-root/data/service/el1/startup","/hmos-root/data/data"};
     for(unsigned i=0;i<sizeof(state_dirs)/sizeof(state_dirs[0]);i++)if(mkdirs(state_dirs[i])<0)return -1;
     if(graphics_ram_root()<0)return -1;
     for(unsigned i=0;i<sizeof(logical_parts)/sizeof(logical_parts[0]);i++){
         char source[256],dest[256],alias[256],link[256];struct stat st;
+#ifdef SHENG_FUXI_LOOP_ROOT
+        if(logical_source(logical_parts[i],source,sizeof(source))<0||stat(source,&st)<0)continue;
+        const char *actual=strrchr(source,'/')+1;
+#else
         if(logical_source(logical_parts[i],source,sizeof(source))<0||stat(source,&st)<0)return -1;
         const char *actual=strrchr(source,'/')+1+5; /* skip hmos_, preserve real LP name */
+#endif
         snprintf(dest,sizeof(dest),"/hmos-root/dev/block/mapper/%s",actual);
         if(mknod(dest,S_IFBLK|0600,st.st_rdev)<0&&errno!=EEXIST)return -1;
         snprintf(alias,sizeof(alias),"/hmos-root/dev/block/by-name/%s",logical_parts[i]);
@@ -976,7 +1091,11 @@ int main(int argc,char **argv) {
     slot_detect();drain();discover();persistent();loadmodules();
     for(int i=0;i<50;i++){discover();persistent();drain();watchdog();usb_setup();serial_tick();usleep(100000);}
     char misc[2048];if(readfile("/proc/misc",misc,sizeof(misc))>0){char *save,*p=strtok_r(misc,"\n",&save);while(p){unsigned n;char name[128];if(sscanf(p,"%u %127s",&n,name)==2&&!strcmp(name,"device-mapper"))mknod("/dev/mapper/control",S_IFCHR|0600,makedev(10,n));p=strtok_r(NULL,"\n",&save);}}
+    #ifdef SHENG_FUXI_LOOP_ROOT
+    fuxi_partitions_loop();snapshots();drain();
+#else
     partitions("/dev/block/by-name/super",0);snapshots();drain();
+#endif
 #ifdef TRACE_ANDROID
     trace_handoff(0);
 #else

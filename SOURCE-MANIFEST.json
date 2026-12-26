@@ -14,8 +14,8 @@
     },
     {
       "path": ".github/workflows/ohos-compat.yml",
-      "bytes": 5137,
-      "sha256": "fc950a5e7fe7c63dacf233303c7f47a65d61c00f8c4d97b775d91d80de839acb"
+      "bytes": 5152,
+      "sha256": "025f369505949ed61940ef1200f549afdd4e100cca89bcee0075d7f6b96f9de5"
     },
     {
       "path": ".github/workflows/ohos-full-compat.yml",
@@ -429,8 +429,8 @@
     },
     {
       "path": "compat/bootstrap/hmos_probe_v121.c",
-      "bytes": 74423,
-      "sha256": "5f44a32a29756b9732098d9c47f6cc65c23561e74397cae5a3ee8ab5ceb9dc73"
+      "bytes": 80445,
+      "sha256": "7078067c5141a462eafb180ce96d67c35bdae7f98407c14fcf33ec4d09c806d0"
     },
     {
       "path": "compat/bootstrap/init_entry.c",
@@ -1943,6 +1943,11 @@
       "sha256": "2ae812ada7ac59e47c2c582c78997a44ff23106ec666198cef40ab574e8510a7"
     },
     {
+      "path": "runtime/compat/graphics/init-data-fuxi.sh",
+      "bytes": 1882,
+      "sha256": "96f71e9643e055858f2966ec925ac14351bcfe56e3bacdcf127fc7b650dafa6f"
+    },
+    {
       "path": "runtime/compat/graphics/init-desktop-services.cfg",
       "bytes": 22847,
       "sha256": "3726614226783e19b634ecf13f082b4aa6639fde9cbcb9eff26e9289dbd943b5"
@@ -2329,8 +2334,8 @@
     },
     {
       "path": "tools/build_current.py",
-      "bytes": 16964,
-      "sha256": "ccbb7f3c38788921883bc612e4e542544996518a46e4d298b34298d46c34d6c0"
+      "bytes": 17361,
+      "sha256": "9e811864d9912a1d218282183eba8eb5b66d0be43e95c26438dabf2d09e56d62"
     },
     {
       "path": "tools/build_display_drm.py",
