@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ninja-build patch pkg-config
+          sudo apt-get install -y -qq ninja-build patch pkg-config glslang-tools
           python3 -m venv /tmp/mbuild-venv
           /tmp/mbuild-venv/bin/pip install -q --upgrade pip meson pyelftools
           echo "/tmp/mbuild-venv/bin" >> "$GITHUB_PATH"
