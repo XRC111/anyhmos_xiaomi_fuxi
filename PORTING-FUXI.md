@@ -107,7 +107,38 @@ bluetooth_a-> sde8         bluetooth_b-> sde38
   改为从 `unixnu` 分区（ext4）上的 EROFS 镜像文件走 **loop 挂载** donor `system`/`vendor`/`sys_prod`，
   并把 HarmonyOS 的 `/data` 指向 `unixnu` 上的目录或该分区本身，做到不动安卓 `super` 和 `userdata`。
 
-仍然待做：ST FTM5 触摸协议接入（sheng 为 Novatek `nvt_touch_core.cpp`）、`libdrm`/其余目标编译收尾、
-基于 loop 镜像而非 `super` 的 fuxi 专用 `hmos-probe` 与 `userdata` 挂载脚本改造、`vendor_boot`/`init_boot`
-打包（先用 `fastboot boot` 内存启动验证），以及 `sheng_hmos_ipc.ko` 与目标内核的匹配验证（现有模块按
-GKI `5.15.178-android13-8` 严格编译并核对了 `vmlinux.symvers` CRC；本机当前跑的是自定义 `5.15.195-MorizukiNeko`）。
+### 第三轮验证结果（2026-12-26，CI `ohos-full-compat` #9 通过）
+
+- **`build_current.py` 全部目标 46/46 编译链接通过**（此前为 19/46）。新增通过的包括：
+  `composer`（`libdisplay_composer_vdi_impl.z.so`，链接静态 `libdrm.a`）、`allocator`、
+  `touch`（`sheng_thp_bridge`）、`account-hmac`、`database`（`libdbkeys.so`）、`battery-publisher`、
+  `bluetooth-publisher`、`bluetooth-bridge/identity/initialize`、`pal-server`、`batterysecret-process`、
+  `boot-vulkan`、`surface-post`、`display-mode` 及各契约测试程序，以及新增目标 `bootstrap-fuxi`（46 个目标）。
+  产物下载：run `51962808433` 的 `ohos-full-build` artifact（含 `work/full-build-report.json`）。
+  CI 的 `build_full_matrix.py` 在任一目标失败时返回非零，不会掩盖失败。
+- **fuxi 专用 loop-root 引导已加入并编译通过**：`bootstrap-fuxi`（`SHENG_FUXI_LOOP_ROOT`）编译
+  `hmos_probe_v121.c` 为 `fuxi-hmos-probe`（打包时放入 ramdisk `sheng-compat-v118/hmos-probe`，沿用
+  `init_entry.c` 的固定路径）。与 sheng 原版 `hmos-probe` 的区别：
+  - 只挂载 `by-name/unixnu` 到 `/hmos-store`（要求已是 ext4，从不自动格式化）；持久日志写到
+    `/hmos-store/logs`（不碰安卓 `metadata` 分区）；
+  - 完全不读 `/dev/block/by-name/super`、不创建 dm-linear 映射；改用 loop 只读挂载
+    `/hmos-store/images/{system,vendor,sys_prod,preload}.img`（donor 原始 EROFS 镜像，保留原文件 sha256）到 `/hmos/<part>`；
+  - 未挂载的可选层（`vendor_dlkm`、`preload`）留普通目录而不报错；`hmos_root` 中 `init-userdata-ext4.sh`
+    换成 `init-data-fuxi.sh`（把 `/hmos-store/data` 目录 bind 到 `/hmos-root/data`，绝不挂载安卓 `userdata`）。
+  - 非 `SHENG_FUXI_LOOP_ROOT` 编译出的 sheng `bootstrap` 行为保持不变。
+
+**下一步仍要做（按依赖顺序）**
+1. 准备 `unixnu` 的 ext4 文件系统（需手机连接确认当前 `sda33` 内容并决定是否格式化），放入 GRL donor 的
+   `system.img`、`vendor.img`、`sys_prod.img`（以及可选 `preload.img`）。
+2. GRL 运行期脚本集：`runtime/compat/graphics/apply-*.sh` 里硬编码了 GEM-W00 donor 和 v126 Turnip/Zink 的
+   **全文件 SHA-256 锁**（如 `apply-compat-paths.sh` 校验 GEM 的 `init` sha 与 GEM 偏移 36827，`libvulkan.so` 偏移
+   94581 等），在 GRL 上会直接 `INPUT_MISMATCH` 退出。需要用我们已验证的 GRL 配方（13/17 已通过
+   `apply_guarded_elf_patch.py`）生成 GRL 版本的替换脚本，并处理剩余 4 条未锚定配方。
+3. GPU 用户态（Turnip/Zink `libvulkan_freedreno.so`、`zink-runtime`、`libEGL_impl`）尚未构建（`external/patches/source--mesa3d.patch`
+   基于公开 `openharmony/third_party_mesa3d`）；以及 ST FTM5 触摸协议替换 Novatek `nvt_touch_core.cpp`。
+4. 内核 IPC 模块 `sheng_hmos_ipc.ko` 与目标内核匹配：现有模块严格按 GKI `5.15.178-android13-8`
+   （`kernel.config` + Google `vmlinux.symvers` CRC 全部核对通过、含 `__cfi_check`）编译；本机当前跑自定义
+   `5.15.195-MorizukiNeko`（`MODVERSIONS=y`、`CFI_CLANG=y`、`EROFS_FS=y`）。首次上机先做模块加载测试与串口日志检查，
+   CRC/CFI 不兼容时再针对实际内核源码重编 `.ko`。
+5. `init_boot`（最小 `init`）+ `vendor_boot`（含 `/sheng-compat-v118/`、`graphics/`、donor 补丁库、`hmos-ipc.ko`）打包，
+   先用 `fastboot boot` 内存启动验证，不刷 boot 分区。
