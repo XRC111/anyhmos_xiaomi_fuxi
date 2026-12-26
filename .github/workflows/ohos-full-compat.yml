@@ -258,6 +258,8 @@ jobs:
             --busybox deps/busybox/bin/busybox \
             --ipc-ko "$ko" \
             --out out-stage1
+      - name: run offline host-stager safety tests
+        run: python3 tools/donor-adapt/test_stage_fuxi_unixnu.py
       - name: upload stage-1 bundles
         uses: actions/upload-artifact@v4
         with:

@@ -19,8 +19,8 @@
     },
     {
       "path": ".github/workflows/ohos-full-compat.yml",
-      "bytes": 12412,
-      "sha256": "9dbbf194f4b11a9d2851632f34974e7cee575eba688f86e2564152c7ccc24b1b"
+      "bytes": 12528,
+      "sha256": "67838b8f3d0ab73aebaedec58f764a4c4cd6a06a9a21a1e093436e1977e7728b"
     },
     {
       "path": ".gitignore",
@@ -429,8 +429,8 @@
     },
     {
       "path": "compat/bootstrap/hmos_probe_v121.c",
-      "bytes": 83192,
-      "sha256": "81e47be5bbdb8d39013b1033d4e91fb586f3f6be52150e6cf5faf2f1867a38a5"
+      "bytes": 83684,
+      "sha256": "a68d9942e0c2e2377808b2ca59f710e00caa414a464c035e8e526e55c691fa6b"
     },
     {
       "path": "compat/bootstrap/init_entry.c",
@@ -2404,13 +2404,18 @@
     },
     {
       "path": "tools/donor-adapt/build-grl-stage1.py",
-      "bytes": 12928,
-      "sha256": "2c82ef59f06ea74bc8d68146327c228e4ad70e436ff5a0e5c4bca28dc3d239db"
+      "bytes": 13350,
+      "sha256": "e0b029334ec308e14497f3223b659ce6e518367a9b0080ba07222ab723e2df70"
     },
     {
       "path": "tools/donor-adapt/extra_manual_recipes.py",
       "bytes": 3149,
       "sha256": "84a18ca2622eea63598a38acdfbed4981ae7253045513afb931547f7ac867e2f"
+    },
+    {
+      "path": "tools/donor-adapt/test_stage_fuxi_unixnu.py",
+      "bytes": 12426,
+      "sha256": "2a8581bb6334244f569db8f04ebe75d1b2541ea584794aabefb22aebec03c4dc"
     },
     {
       "path": "tools/donor-adapt/verify_grl_recipes.py",
@@ -2481,6 +2486,11 @@
       "path": "tools/samgr_original_role.py",
       "bytes": 3544,
       "sha256": "7e28e3733f7e556ca12720a5a32b11ec50f979d44cb3d41809038e9510eac66e"
+    },
+    {
+      "path": "tools/stage-fuxi-hmos-unixnu.py",
+      "bytes": 13032,
+      "sha256": "89b5ab754f8f286ae8a9c5d6bffe0abcc3af61a2dc15f43dd450a338d218699f"
     },
     {
       "path": "tools/update_promax_ramdisk_package.py",

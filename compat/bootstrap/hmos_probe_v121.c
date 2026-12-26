@@ -495,10 +495,20 @@ static void usb_setup(void) {
      * still be zero and return EPROBE_DEFER. Recovery loads more drivers,
      * causing another probe; this small init must request that retry itself. */
     if(access("/sys/bus/i2c/devices/1-0028",F_OK)==0&&access("/sys/bus/i2c/devices/1-0028/driver",F_OK)!=0){int r=put("/sys/bus/i2c/drivers_probe","1-0028");note("USB PS5169 reprobe result=%d errno=%d",r,r<0?errno:0);}
-    if(access("/sys/bus/platform/devices/a600000.ssusb",F_OK)==0&&access("/sys/bus/platform/devices/a600000.ssusb/driver",F_OK)!=0){int r=put("/sys/bus/platform/drivers_probe","a600000.ssusb");note("USB controller reprobe result=%d errno=%d",r,r<0?errno:0);}
+#ifdef SHENG_FUXI_LOOP_ROOT
+    /* fuxi SM8550 binds its USB controller as a600000.dwc3 (see vendor_boot bootconfig
+     * androidboot.usbcontroller=a600000.dwc3); sheng used a600000.ssusb. Prefer whichever exists. */
+    const char *usbplat=access("/sys/bus/platform/devices/a600000.dwc3",F_OK)==0?"a600000.dwc3":"a600000.ssusb";
+#else
+    const char *usbplat="a600000.ssusb";
+#endif
+    char usbdev[128],modemode[160];
+    snprintf(usbdev,sizeof(usbdev),"/sys/bus/platform/devices/%s",usbplat);
+    if(access(usbdev,F_OK)==0){char drv[160];snprintf(drv,sizeof(drv),"%s/driver",usbdev);if(access(drv,F_OK)!=0){int r=put("/sys/bus/platform/drivers_probe",usbplat);note("USB %s reprobe result=%d errno=%d",usbplat,r,r<0?errno:0);}}
     /* sheng recovery explicitly switches the Qualcomm wrapper to peripheral
      * before waiting for its child UDC. Waiting for UDC first deadlocks setup. */
-    const char *mode="/sys/bus/platform/devices/a600000.ssusb/mode";
+    snprintf(modemode,sizeof(modemode),"%s/mode",usbdev);
+    const char *mode=modemode;
     if(!usb_mode_set&&access(mode,F_OK)==0){if(put(mode,"peripheral")==0){usb_mode_set=1;note("USB Qualcomm mode set to peripheral");}else note("USB peripheral mode: %s",strerror(errno));}
     DIR *d=opendir("/sys/class/udc");if(!d)d=opendir("/sys/class/UDC");if(!d)return;struct dirent *de;char controller[256]="";
     while((de=readdir(d)))if(de->d_name[0]!='.'){snprintf(controller,sizeof(controller),"%s",de->d_name);break;}

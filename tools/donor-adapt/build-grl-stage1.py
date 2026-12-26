@@ -30,6 +30,7 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import struct
 import subprocess
 import sys
 import tarfile
@@ -88,9 +89,11 @@ def main():
     for p in sorted(args.compat_build.resolve().rglob('*')):
         if not p.is_file() or p.name in by_name:
             continue
-        data = p.read_bytes()[:8]
-        if len(data) >= 4 and data[:4] == b'\x7fELF':
-            by_name[p.name] = p
+        data = p.read_bytes()[:20]
+        if len(data) >= 20 and data[:4] == b'\x7fELF':
+            e_type = struct.unpack_from('<H', data, 16)[0]
+            if e_type in (2, 3):  # ET_EXEC or ET_DYN only (never stage ET_REL .o objects)
+                by_name[p.name] = p
     compat_records = []
     for name, p in sorted(by_name.items()):
         dst = compat_built_dir / name
@@ -99,13 +102,8 @@ def main():
         os.chmod(dst, 0o644 if is_shared else 0o755)
         compat_records.append({'name': name, 'sha256': sha256(dst), 'shared': is_shared})
 
-    # Manifest sha256 for staged files (relative to graphics/)
-    manifest_lines = []
-    for rec in patched_records:
-        manifest_lines.append(f"{rec['sha256']}  donor-patched/{rec['name']}")
-    for rec in compat_records:
-        manifest_lines.append(f"{rec['sha256']}  compat-built/{rec['name']}")
-    (graphics / 'MANIFEST.sha256').write_text('\n'.join(manifest_lines) + '\n', encoding='utf-8', newline='\n')
+    # Manifest sha256 entries are collected here and written at the very end so that all generated
+    # shell scripts (*.sh) are also integrity-checked on device (not just donor-patched/ and compat-built/).
 
     # apply-grl-recipes.sh: binds patched donor libs over their /hmos-root targets; init to /compat/bin/init
     sh_lines = [
@@ -218,6 +216,15 @@ exit 0
 '''
     (graphics / 'fuxi-extra.sh').write_text(extra, encoding='utf-8', newline='\n')
     os.chmod(graphics / 'fuxi-extra.sh', 0o755)
+
+    manifest_lines = []
+    for rec in patched_records:
+        manifest_lines.append(f"{rec['sha256']}  donor-patched/{rec['name']}")
+    for rec in compat_records:
+        manifest_lines.append(f"{rec['sha256']}  compat-built/{rec['name']}")
+    for shf in sorted(graphics.glob('*.sh')):
+        manifest_lines.append(f"{sha256(shf)}  {shf.name}")
+    (graphics / 'MANIFEST.sha256').write_text('\n'.join(manifest_lines) + '\n', encoding='utf-8', newline='\n')
 
     # ramdisk trees for host-side injection into stock fuxi boot/vendor_boot/init_boot
     ram = out / 'ramdisk-tree'
