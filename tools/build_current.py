@@ -66,6 +66,10 @@ def commands(out, default_display_route=0):
     result['bootstrap-fuxi']=['aarch64-linux-gnu-gcc','-static','-O2','-Wall','-Wextra','-Werror',
         '-DSHENG_FUXI_LOOP_ROOT',str(ROOT/'compat/bootstrap/hmos_probe_v121.c'),
         '-o',str(out/'fuxi-hmos-probe')]
+    # fuxi touch bridge: standard Linux evdev (ST FTM5) -> uinput MT node for OHOS MMI.
+    # Built static with the OHOS SDK musl toolchain so it runs both in chroot and from root adb.
+    result['touch-fuxi']=[str(SDK/'llvm/bin/clang'),'--target=aarch64-linux-ohos','-O2','-Wall','-Wextra','-Werror',
+        '-static',str(ROOT/'compat/touch/evdev_bridge.c'),'-o',str(out/'fuxi-evdev-bridge')]
     display_inc = [ROOT/'compat/display',ROOT/'compat/display/include/vdi-only',
         ROOT/'compat/display/include',ROOT/'compat/display/include/display/buffer',
         UPSTREAM/'drivers_hdf_core/interfaces/inner_api/hdi/base',

@@ -202,6 +202,23 @@ exit 0
     shutil.copyfile(RUNTIME / 'compat' / 'graphics' / 'init-data-fuxi.sh', graphics / 'init-data-fuxi.sh')
     os.chmod(graphics / 'init-data-fuxi.sh', 0o755)
 
+    # Optional extra script run by fuxi_stage_runtime() in the outer namespace (stdout/stderr captured
+    # by graphics_run_script). Background children must not inherit pipes, so redirect all fds to files.
+    extra = '''#!/bin/sh
+# Optional Stage-1 extras (runs in outer namespace before chroot). Safe to edit on unixnu.
+B=/busybox
+$B mkdir -p /hmos-root/data/local/tmp
+if [ -x /hmos-root/compat/bin/fuxi-evdev-bridge ]; then
+  (
+    $B setsid /hmos-root/compat/bin/fuxi-evdev-bridge </dev/null >/hmos-root/data/local/tmp/fuxi-evdev.log 2>&1 &
+  )
+  echo "FUXI_EXTRA_TOUCH_STARTED"
+fi
+exit 0
+'''
+    (graphics / 'fuxi-extra.sh').write_text(extra, encoding='utf-8', newline='\n')
+    os.chmod(graphics / 'fuxi-extra.sh', 0o755)
+
     # ramdisk trees for host-side injection into stock fuxi boot/vendor_boot/init_boot
     ram = out / 'ramdisk-tree'
     (ram / 'init_boot').mkdir(parents=True)
