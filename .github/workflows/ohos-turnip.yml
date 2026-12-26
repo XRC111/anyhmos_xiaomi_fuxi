@@ -142,7 +142,11 @@ jobs:
           ls = logc.read_text()
           marker = '#include "util/u_debug.h"\n'
           assert ls.count(marker) == 1
-          logc.write_text(ls.replace(marker, marker + '\n#if defined(HAVE_OHOS_PLATFORM)\n#include <hilog/log.h>\n#endif\n'))
+          shim = ('#if defined(HAVE_OHOS_PLATFORM)\n#include <hilog/log.h>\n'
+                  '#ifndef HiLogPrint\n'
+                  '#define HiLogPrint(type, level, domain, tag, ...) OH_LOG_Print((type), (level), (domain), (tag), __VA_ARGS__)\n'
+                  '#endif\n#endif\n')
+          logc.write_text(ls.replace(marker, marker + '\n' + shim))
           p = Path('deps/mesa3d/src/freedreno/vulkan/meson.build')
           s = p.read_text()
           old = 'link_args : [vulkan_icd_link_args, ld_args_bsymbolic, ld_args_gc_sections, ld_args_build_id],'
