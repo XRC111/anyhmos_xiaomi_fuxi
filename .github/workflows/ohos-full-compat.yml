@@ -267,6 +267,7 @@ jobs:
           hp=$(find compat-build -name 'fuxi-hmos-probe' -type f -print -quit)
           echo "found binary: hp=$hp"
           ls -la "$hp"
+          chmod +x "$hp"
           out=$(qemu-aarch64-static "$hp" --sha-selftest 2>&1); rc=$?
           clean=$(printf '%s' "$out" | tr -d ' \r\n')
           echo "sha-selftest rc=$rc raw='$out' clean='$clean'"
