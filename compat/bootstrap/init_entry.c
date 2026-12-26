@@ -1,6 +1,14 @@
 /* Minimal AArch64 PID1 entry: all substantive code/assets live in vendor_boot.
  * No libc, mounts, services or userdata changes in this bootstrap. */
 #define P "/sheng-compat-v118/"
+/* Freestanding -nostdlib link: some GCC versions emit a memcpy call for the aliases table. */
+void *memcpy(void *dst, const void *src, unsigned long n)
+{
+    unsigned char *d = (unsigned char *)dst;
+    const unsigned char *s = (const unsigned char *)src;
+    while (n--) *d++ = *s++;
+    return dst;
+}
 static long call3(long number, long a, long b, long c)
 {
     register long x8 __asm__("x8") = number;

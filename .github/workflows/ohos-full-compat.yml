@@ -120,7 +120,8 @@ jobs:
           hdr=$(dirname "$(find clang-r450784e/include -name vector -path '*/c++/v1/vector' | head -1)")
           echo "libc++ v1 headers: $hdr"
           ls "$hdr/vector"
-          echo "SHENG_ANDROID_CPP_HEADERS=$GITHUB_WORKSPACE/$hdr" >> "$GITHUB_ENV"
+          # hdr is relative to deps/clang-prebuilt (cwd of this step), not GITHUB_WORKSPACE.
+          echo "SHENG_ANDROID_CPP_HEADERS=$(realpath "$hdr")" >> "$GITHUB_ENV"
 
       - name: private donor link bundle
         env:

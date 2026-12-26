@@ -19,8 +19,8 @@
     },
     {
       "path": ".github/workflows/ohos-full-compat.yml",
-      "bytes": 9773,
-      "sha256": "13993bf4a8e3e230fe0aae40b0aee412b978f4b4e493b11c780a5568f9312695"
+      "bytes": 9862,
+      "sha256": "b110fb24e7ae97a9a1ebbeafd88deda84f6d0c187024350f5d05762fccc6f338"
     },
     {
       "path": ".gitignore",
@@ -434,8 +434,8 @@
     },
     {
       "path": "compat/bootstrap/init_entry.c",
-      "bytes": 2287,
-      "sha256": "c91a57cafbaca13348cc6fc284667a7591803ffeaa9635fe870995af2c536505"
+      "bytes": 2591,
+      "sha256": "7448d13571f9759eca8385d90a81efdd3313161b49444b22c71c0f2b04dd96bb"
     },
     {
       "path": "compat/bootstrap/probe_command_v116.inc",
