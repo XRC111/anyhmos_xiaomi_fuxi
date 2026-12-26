@@ -106,6 +106,35 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import os
+          sysroot = Path('sdk/native/sysroot').resolve()
+          libdir = next(sysroot.glob('usr/lib/aarch64*'))
+          pcdir = Path('deps/pc').resolve()
+          pcdir.mkdir(parents=True, exist_ok=True)
+          wanted = {
+              'libhilog': ['libhilog_ndk.z.so', 'libhilog.z.so', 'libhilog_ndk.so', 'libhilog.so', 'libhilog_inner.so'],
+              'libhitrace': ['libhitrace_ndk.z.so', 'libhitrace.z.so', 'libhitrace_meter.z.so', 'libhitrace_ndk.so', 'libhitrace.so'],
+              'libbegetutil': ['libbegetutil.z.so', 'libbegetutil.so'],
+          }
+          for name, candidates in wanted.items():
+              chosen = next((libdir / c for c in candidates if (libdir / c).is_file()), None)
+              if chosen is None:
+                  hits = sorted(p.name for p in libdir.iterdir() if any(k in p.name for k in ('hilog', 'hitrace', 'beget', 'param')))
+                  raise SystemExit(f'no lib found in SDK sysroot for {name}; candidates in sysroot libdir: {hits[:40]}')
+              pc = f'prefix={sysroot}\nlibdir={libdir}\nincludedir={sysroot}/usr/include\n\nName: {name}\nDescription: cross OHOS {name}\nVersion: 1.0\nLibs: {chosen}\nCflags: -I${{includedir}}\n'
+              (pcdir / (name + '.pc')).write_text(pc)
+              print('wrote', name + '.pc', '->', chosen)
+          PY
+          cat > deps/pc-config.sh <<EOF
+          #!/bin/sh
+          export PKG_CONFIG_LIBDIR="${{ github.workspace }}/deps/pc"
+          export PKG_CONFIG_SYSROOT_DIR=
+          export PKG_CONFIG_ALLOW_CROSS=1
+          exec /usr/bin/pkg-config "\$@"
+          EOF
+          chmod +x deps/pc-config.sh
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
           p = Path('deps/mesa3d/src/freedreno/vulkan/meson.build')
           s = p.read_text()
           old = 'link_args : [vulkan_icd_link_args, ld_args_bsymbolic, ld_args_gc_sections, ld_args_build_id],'
@@ -120,7 +149,7 @@ jobs:
           ar = '$AR'
           strip = '$STRIP'
           ranlib = '$RANLIB'
-          pkg-config = 'false'
+          pkg-config = '${{ github.workspace }}/deps/pc-config.sh'
 
           [built-in options]
           c_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot', '-O2', '-D_GNU_SOURCE']
