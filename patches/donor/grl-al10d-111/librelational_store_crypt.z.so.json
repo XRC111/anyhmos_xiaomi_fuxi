@@ -1,4 +1,5 @@
 {
+  "name": "librelational_store_crypt.z.so",
   "path": "/system/lib64/librelational_store_crypt.z.so",
   "input_sha256": "270112be5fe9950a6b57f44034da326ee1c256b3032a0acca24fe9afb72591a0",
   "output_sha256": "937afb7b58e662f68a2614a2dfd6cd223f23fa2be66766186a7565d2c3d4fb14",

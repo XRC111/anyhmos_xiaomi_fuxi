@@ -1,4 +1,5 @@
 {
+  "name": "libkv_store_crypt.z.so",
   "path": "/system/lib64/libkv_store_crypt.z.so",
   "input_sha256": "cf70e9a9fce748ff790dd9504897b38083db497e14c043a5c167244fde9397f9",
   "output_sha256": "423cf8df11d38eb75c1710b776b645b83dbf2db34ab9d9bbc8d158247c4c1716",

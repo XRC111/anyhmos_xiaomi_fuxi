@@ -83,5 +83,31 @@ bluetooth_a-> sde8         bluetooth_b-> sde38
   （`bootstrap`、`init-entry`、`display-wake`、`touch-launcher`、`audio-*`、`pd-mapper`、`wifi-*`、
   `storage-*`、服务 launcher、`bluetooth-vendor`），已实际编译通过。
 
-仍然待做：ST FTM5 触摸协议接入、fuxi 面板/音频/传感器参数、fuxi 启动三件套打包，以及 GRL-AL10D donor
-库在 CI 中的拉取（`XRC111/fuxi-donor-libs` 目前不可见）。
+### 第二轮（2026-12-26）
+
+- **donor 库链接集已就绪**：`XRC111/fuxi-donor-libs`（私有仓库）release `grl-link-v1` 里放了
+  `donor-link.tar.gz`（约 5 MB，sha256 `35a8395b…`），包含从 GRL-AL10D `system.img`/`vendor.img` 提取的
+  8 个链接库（`libhdi`、`libhdi_base`、`libutils`、`libipc_single`、`libipc_common`、OHOS `libc++.so`、
+  `libcrypto_openssl.z.so`、`libhukssdk.z.so`）、蓝牙 `libbluetooth_hci_stub_1.0.z.so`，以及来自 Android
+  NDK r28c 的 bionic `libc.so`/`libdl.so`/`libc++_shared.so`。其中 OHOS `libc++.so` 的 sha256 与 sheng
+  `external/dependency-records/build-report.json` 里 `rom_cpp_sha256` **完全一致**（`e240c077…`），
+  说明 donor 的 C++ 运行时与 sheng 构建时是同一份。
+- **13 条 GRL 重定位配方全部通过官方工具校验**：补齐 JSON 的 `name` 字段后，用
+  `tools/apply_guarded_elf_patch.py` 对 GRL 原库打补丁，`ok=13 fail=0`（每条都同时校验输入全文件 sha256、
+  每段 before 字节、输出全文件 sha256）。剩余 4 条（`libaudio_policy_client`、`libdevicestatus_service`、
+  `libmemmgrservice`、`libwifi_sdk`）仍未锚定。
+- **新增 `ohos-full-compat` workflow**：在 `ubuntu-24.04` 上补齐公开输入（SDK 6.0 native、上游
+  9 个仓库、`arpal-lx` PAL 头、`clang-r450784e` libc++ 头、静态 `libdrm.a` 交叉编译）和私有 donor
+  链接包（通过 `DONOR_TOKEN` 拉取），逐个独立构建 `build_current.py` 全部目标，上传所有产物和
+  `full-build-report.json`。
+- **本机内存确认**：本机为 **8+256**（8 GiB RAM + 256 GB UFS，`sda33` 32 GiB `unixnu` 分区）。
+- **关于内核与分区（尚未在本机运行）**：sheng 的 `hmos-probe` 直接从 `super` 映射名为
+  `system`/`vendor`/`sys_prod` 的逻辑分区并挂载 `/hmos/*`，`init-userdata-ext4.sh` 挂载整个 `userdata`
+  分区为 `/hmos-root/data`。在 fuxi 上直接跑会碰安卓的 `super` 和 `userdata`。后续 fuxi 专用引导需要
+  改为从 `unixnu` 分区（ext4）上的 EROFS 镜像文件走 **loop 挂载** donor `system`/`vendor`/`sys_prod`，
+  并把 HarmonyOS 的 `/data` 指向 `unixnu` 上的目录或该分区本身，做到不动安卓 `super` 和 `userdata`。
+
+仍然待做：ST FTM5 触摸协议接入（sheng 为 Novatek `nvt_touch_core.cpp`）、`libdrm`/其余目标编译收尾、
+基于 loop 镜像而非 `super` 的 fuxi 专用 `hmos-probe` 与 `userdata` 挂载脚本改造、`vendor_boot`/`init_boot`
+打包（先用 `fastboot boot` 内存启动验证），以及 `sheng_hmos_ipc.ko` 与目标内核的匹配验证（现有模块按
+GKI `5.15.178-android13-8` 严格编译并核对了 `vmlinux.symvers` CRC；本机当前跑的是自定义 `5.15.195-MorizukiNeko`）。

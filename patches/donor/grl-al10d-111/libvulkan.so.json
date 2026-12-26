@@ -1,4 +1,5 @@
 {
+  "name": "libvulkan.so",
   "path": "/system/lib64/libvulkan.so",
   "input_sha256": "a7baa8d752ca01f244a6559a492b3cae96d8f714f52e2e1ad13a83fbbd162c55",
   "output_sha256": "b822f8089c8b1f21122c984f78a21e2b2bcf1fb878e61b5e7f8bf34df85cd0ee",

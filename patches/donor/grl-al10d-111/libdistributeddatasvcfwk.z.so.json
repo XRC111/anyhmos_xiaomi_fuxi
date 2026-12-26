@@ -1,4 +1,5 @@
 {
+  "name": "libdistributeddatasvcfwk.z.so",
   "path": "/system/lib64/libdistributeddatasvcfwk.z.so",
   "input_sha256": "1b78114671b4be3f7e4515f857ce8cdee1da920752990f7f26b509586f7f3dbd",
   "output_sha256": "9dcad7a93f73018d894abdfd44f746cd092869eac8db0b2072c7b1dac0781950",

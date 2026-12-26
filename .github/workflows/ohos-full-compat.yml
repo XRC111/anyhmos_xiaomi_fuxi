@@ -1,0 +1,194 @@
+name: ohos-full-compat
+
+# Build ALL targets of tools/build_current.py by assembling the external inputs from:
+#   - OpenHarmony SDK 6.0 Release (public) -> OHOS llvm clang targeting aarch64-linux-ohos
+#   - pinned public OpenHarmony repos (drivers/ipc/c_utils/hilog/security_huks)
+#   - public LineageOS arpal-lx inc headers (PAL) and android clang-r450784e libc++ headers
+#   - public libdrm 2.4.123 built static for aarch64-linux-ohos -> SHENG_STAGE/lib/libdrm.a
+#   - private donor link bundle (GRL-AL10D 7.0.0.111 system/vendor link .so files + NDK bionic
+#     link libs) from private repo XRC111/fuxi-donor-libs via DONOR_TOKEN secret.
+# Runs each build target independently and uploads all produced binaries + per-target report.
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Optional space-separated subset (default: all targets in build_current.py)"
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ohos-full-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHENG_DEPS: ${{ github.workspace }}/deps
+  SHENG_SDK: ${{ github.workspace }}/sdk/native
+  SHENG_UPSTREAM: ${{ github.workspace }}/deps/source
+  SHENG_STAGE: ${{ github.workspace }}/deps/stage
+  SHENG_DONOR_LINK: ${{ github.workspace }}/deps/donor-link/donor-hdi-link
+  SHENG_BT_VENDOR_LINK: ${{ github.workspace }}/deps/donor-link/bt-vendor/lib64
+  SHENG_BIONIC_LINK: ${{ github.workspace }}/deps/donor-link/bionic/lib64
+  SHENG_PAL_INCLUDE: ${{ github.workspace }}/deps/pal-sm8550-a13/inc
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: tools
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu unzip meson ninja-build xz-utils
+          python3 --version
+          meson --version
+
+      - name: Cache OpenHarmony SDK tarball
+        uses: actions/cache@v4
+        with:
+          path: sdk-dl/sdk.tar.gz
+          key: ohos-sdk-6.0-public-a315834ac1
+
+      - name: OpenHarmony SDK 6.0 (native)
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          mkdir -p sdk-dl sdk
+          cd sdk-dl
+          if [ ! -f sdk.tar.gz ]; then
+            curl -fSL --retry 3 --retry-delay 3 --connect-timeout 30 --speed-time 30 --speed-limit 10240 \
+              -o sdk.tar.gz "https://repo.huaweicloud.com/openharmony/os/6.0-Release/ohos-sdk-windows_linux-public.tar.gz"
+          fi
+          echo "a315834ac133625efc912bd078f3e2b2550868d04aef1b5aa4f9679c8b3c9d8e  sdk.tar.gz" | sha256sum -c -
+          tar xzf sdk.tar.gz
+          native=$(find . -name 'native-linux-x64-*.zip' -o -name 'native-*.zip' | head -1)
+          unzip -q "$native" -d ../sdk
+          ../sdk/native/llvm/bin/clang --version
+          ls ../sdk/native/llvm/bin | head -30
+
+      - name: public upstream sources
+        run: |
+          set -e
+          mkdir -p deps/source deps/pal-src
+          clone_pin() {
+            local dir=$1 url=$2 sha=$3
+            mkdir -p "$dir"
+            git -C "$dir" init -q
+            git -C "$dir" remote add origin "$url"
+            git -C "$dir" fetch -q --depth 1 origin "$sha"
+            git -C "$dir" checkout -q FETCH_HEAD
+            echo "$dir $(git -C "$dir" rev-parse --short HEAD)"
+          }
+          S=deps/source
+          clone_pin $S/bounds_checking_function https://github.com/openharmony/third_party_bounds_checking_function.git 61baa7a3eb9347efca58397d1d0504faa96d79f0
+          clone_pin $S/commonlibrary_c_utils https://github.com/openharmony/commonlibrary_c_utils.git ca8f23ab4f417ee96113cf8f8d9361c8023dbe99
+          clone_pin $S/communication_ipc https://github.com/openharmony/communication_ipc.git aa4cde3ae634c4ddb030fcfd39a9e964e33a684c
+          clone_pin $S/drivers_hdf_core https://github.com/openharmony/drivers_hdf_core.git 9bb86f79c7e5b9939679cb0164e97a517800360b
+          clone_pin $S/drivers_interface https://github.com/openharmony/drivers_interface.git 9eaf9abff9c390f6a4bf95271cf482e72c3b8c29
+          clone_pin $S/drivers_peripheral https://github.com/openharmony/drivers_peripheral.git 8cd47d4bb09a4d160e8b713b2fbccf8d41e2025f
+          clone_pin $S/hiviewdfx_hilog https://github.com/openharmony/hiviewdfx_hilog.git e9464123fe3ac541aaf44df825f08cdfa365182e
+          clone_pin $S/security_huks https://github.com/openharmony/security_huks.git 334b31453086b90ebe8ab70cc8d9e90cd6694149
+          clone_pin deps/pal-sm8550-a13 https://github.com/LineageOS/android_vendor_qcom_opensource_arpal-lx.git be0aabdcf87bbf2cf7192440e7e4c1094db42c8e
+          ls deps/pal-sm8550-a13/inc/PalApi.h
+          ls $S/security_huks/interfaces/inner_api/huks_standard/main/include | head -5
+
+      - name: Android clang-r450784e libc++ headers
+        run: |
+          set -euo pipefail
+          mkdir -p deps/clang-prebuilt
+          cd deps/clang-prebuilt
+          git init -q
+          git remote add origin https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
+          git sparse-checkout init --cone
+          git sparse-checkout set clang-r450784e/include
+          git fetch -q --filter=blob:none --depth 1 origin 9f759dee5cdc5f85d076c642a192f6a9232f7058
+          git checkout -q FETCH_HEAD
+          hdr=$(dirname "$(find clang-r450784e/include -name vector -path '*/c++/v1/vector' | head -1)")
+          echo "libc++ v1 headers: $hdr"
+          ls "$hdr/vector"
+          echo "SHENG_ANDROID_CPP_HEADERS=$GITHUB_WORKSPACE/$hdr" >> "$GITHUB_ENV"
+
+      - name: private donor link bundle
+        env:
+          DONOR_TOKEN: ${{ secrets.DONOR_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p deps/donor-link
+          asset_id=946824885
+          curl -fsSL --retry 3 --connect-timeout 30 \
+            -H "Authorization: Bearer $DONOR_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -o deps/donor-link.tar.gz \
+            "https://api.github.com/repos/XRC111/fuxi-donor-libs/releases/assets/$asset_id"
+          echo "35a8395b51186d2f251d587590e55ec0036f8ab196abf7d91528f75afe1da6de  deps/donor-link.tar.gz" | sha256sum -c -
+          tar xzf deps/donor-link.tar.gz -C deps/donor-link
+          ls -la deps/donor-link/donor-hdi-link deps/donor-link/bionic/lib64
+
+      - name: libdrm static for aarch64-linux-ohos
+        run: |
+          set -euo pipefail
+          mkdir -p deps/libdrm-src deps/stage/lib deps/stage/include
+          cd deps/libdrm-src
+          curl -fSL --retry 3 -o libdrm.tar.xz "https://dri.freedesktop.org/libdrm/libdrm-2.4.123.tar.xz"
+          echo "a2b98567a149a74b0f50e91e825f9c0315d86e7be9b74394dae8b298caadb79e  libdrm.tar.xz" | sha256sum -c -
+          tar xf libdrm.tar.xz
+          cd libdrm-2.4.123
+          SDK="${{ github.workspace }}/sdk/native"
+          LLVM="$SDK/llvm"
+          cat > cross.ini <<EOF
+          [binaries]
+          c = '$LLVM/bin/clang'
+          cpp = '$LLVM/bin/clang++'
+          ar = '$LLVM/llvm-ar'
+          strip = '$LLVM/llvm-strip'
+          ranlib = '$LLVM/llvm-ranlib'
+          pkg-config = 'false'
+
+          [built-in options]
+          c_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot']
+          c_link_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot']
+          default_library = 'static'
+
+          [host_machine]
+          system = 'linux'
+          cpu_family = 'aarch64'
+          cpu = 'aarch64'
+          endian = 'little'
+          EOF
+          [ -x "$LLVM/llvm-ar" ] || sed -i "s|$LLVM/llvm-ar|$(command -v llvm-ar)|; s|$LLVM/llvm-strip|$(command -v llvm-strip)|; s|$LLVM/llvm-ranlib|$(command -v llvm-ranlib)|" cross.ini
+          meson setup build --cross-file cross.ini \
+            -Dintel=disabled -Dradeon=disabled -Damdgpu=disabled -Dnouveau=disabled -Dvmwgfx=disabled \
+            -Dfreedreno=disabled -Dvc4=disabled -Detnaviv=disabled \
+            -Dcairo-tests=disabled -Dman-pages=disabled -Dvalgrind=disabled -Dtests=false -Ddefault_library=static
+          meson compile -C build -j 4
+          find build -name 'libdrm.a' -exec cp {} "${{ github.workspace }}/deps/stage/lib/libdrm.a" \;
+          cp -r include/*.h "${{ github.workspace }}/deps/stage/include/"
+          mkdir -p "${{ github.workspace }}/deps/stage/include/libdrm"
+          cp -r include/drm/*.h "${{ github.workspace }}/deps/stage/include/libdrm/" 2>/dev/null || true
+          cp build/include/*.h "${{ github.workspace }}/deps/stage/include/" 2>/dev/null || true
+          cp build/include/drm/*.h "${{ github.workspace }}/deps/stage/include/libdrm/" 2>/dev/null || true
+          cp build/libdrm*.h "${{ github.workspace }}/deps/stage/include/" 2>/dev/null || true
+          ls -la "${{ github.workspace }}/deps/stage/lib" "${{ github.workspace }}/deps/stage/include"
+
+      - name: build all targets (independent per target)
+        run: |
+          set -e
+          python3 tools/build_current.py --list
+          python3 tools/build_full_matrix.py ${{ inputs.targets }}
+
+      - name: upload outputs and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ohos-full-build
+          path: |
+            work/current-build/**
+            work/full-build-report.json
+          if-no-files-found: warn
+          retention-days: 7

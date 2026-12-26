@@ -111,6 +111,7 @@ for rf in sorted(GEM.glob('*.json')):
             assert patched[o:o + len(b)] == b
             patched[o:o + len(a)] = a
         out = {
+            'name': name,
             'path': path,
             'input_sha256': hashlib.sha256(data).hexdigest(),
             'output_sha256': hashlib.sha256(patched).hexdigest(),

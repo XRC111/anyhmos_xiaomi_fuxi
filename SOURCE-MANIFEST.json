@@ -18,39 +18,14 @@
       "sha256": "fc950a5e7fe7c63dacf233303c7f47a65d61c00f8c4d97b775d91d80de839acb"
     },
     {
+      "path": ".github/workflows/ohos-full-compat.yml",
+      "bytes": 9409,
+      "sha256": "b58c628a8718fb85b137dd6e2b2bf930210030d373e43c4ede33497413492dcb"
+    },
+    {
       "path": ".gitignore",
       "bytes": 445,
       "sha256": "1c7f3e3f13c6e1b78bbea7ccaf1fde4caf4a567def2f3d1e8739af8e192c7374"
-    },
-    {
-      "path": "DONOR-ADAPT-GRL.md",
-      "bytes": 3119,
-      "sha256": "6b23955977043f73977aa9ef8e9d38858d5a246f9237247e29e6bf485f547b49"
-    },
-    {
-      "path": "PORTING-FUXI.md",
-      "bytes": 5968,
-      "sha256": "847b28f378c23549a65700948a90b29375f5b216baa5f7f9888a986b2326fd04"
-    },
-    {
-      "path": "README.en.md",
-      "bytes": 9319,
-      "sha256": "198b1136e75c50ec56ad2b76d8bca347080f00630fd72bb413f9c3cae7cb02be"
-    },
-    {
-      "path": "README.md",
-      "bytes": 7931,
-      "sha256": "e054d7c431bf00b4d4a4d7f8b1bb2e315b332040d194391f40eb0778c11af6a1"
-    },
-    {
-      "path": "RELEASE.json",
-      "bytes": 449,
-      "sha256": "21465db3e7aed0073e2ca0e50ce09623a66c6c594ff62983fdfd76f7e4ee28f5"
-    },
-    {
-      "path": "SOURCE-SELECTION.json",
-      "bytes": 115408,
-      "sha256": "527633ef7e0f1dcd2441a74d4e7c754260e86c361c604a710d26e94c9c02dcd4"
     },
     {
       "path": "analysis/alpha-metadata-v130-verification.json",
@@ -658,11 +633,6 @@
       "sha256": "6582ed51b09e8fe117feb35370f8a417e3c13d79d1ea6965e34cb3313d7af94f"
     },
     {
-      "path": "compat/ipc/Makefile",
-      "bytes": 203,
-      "sha256": "12cb7846d2394b14ab13043ca2639deaeb3c1c118b4e3103547f284cd1409bf1"
-    },
-    {
       "path": "compat/ipc/access_tokenid.c",
       "bytes": 10862,
       "sha256": "e90435cfbe6fd00d329f945cb24cfcef3fb0180da810bb598b25895639be8bbd"
@@ -716,6 +686,11 @@
       "path": "compat/ipc/hmos_config.h",
       "bytes": 562,
       "sha256": "7da98ae3267b9f16b714ec379e221d1d97f441ca8ae65b8196ed3b5868736cf6"
+    },
+    {
+      "path": "compat/ipc/Makefile",
+      "bytes": 203,
+      "sha256": "12cb7846d2394b14ab13043ca2639deaeb3c1c118b4e3103547f284cd1409bf1"
     },
     {
       "path": "compat/ipc/private_api.c",
@@ -928,16 +903,6 @@
       "sha256": "6dd51168c88ad41dec3d5a575885ff4616af838554bd8239c788e54d24f17fa2"
     },
     {
-      "path": "compat/touch/LICENSE",
-      "bytes": 11358,
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-    },
-    {
-      "path": "compat/touch/ORIGIN.md",
-      "bytes": 547,
-      "sha256": "8179a99e0d7bd5b9733a70d2a5a8b420804d56ecc99cd4bfeb4a41acf937d289"
-    },
-    {
       "path": "compat/touch/bridge.cpp",
       "bytes": 10001,
       "sha256": "189a178d31168f2b0997a7472812cd5cc19c3d16cf4391646bb58eab99e6dca5"
@@ -946,6 +911,11 @@
       "path": "compat/touch/launcher.c",
       "bytes": 2824,
       "sha256": "14c5910d588f7b030be66c94e7c542487d3f802fb593650acb631ec64cfd5040"
+    },
+    {
+      "path": "compat/touch/LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     {
       "path": "compat/touch/nvt_finger_filter.cpp",
@@ -966,6 +936,11 @@
       "path": "compat/touch/nvt_touch_core.hpp",
       "bytes": 3762,
       "sha256": "42515bb7b4c138cf1148ff2d23f5fbf2838a98bf870500aa89b6b783e53a0c83"
+    },
+    {
+      "path": "compat/touch/ORIGIN.md",
+      "bytes": 547,
+      "sha256": "8179a99e0d7bd5b9733a70d2a5a8b420804d56ecc99cd4bfeb4a41acf937d289"
     },
     {
       "path": "compat/useriam/adapter41.cpp",
@@ -1181,6 +1156,11 @@
       "path": "docs/VERIFICATION.md",
       "bytes": 7256,
       "sha256": "4b99c32f8c4c4474fbbd3ddb8083cd4b0143f81315052a126b6e1870ba4df354"
+    },
+    {
+      "path": "DONOR-ADAPT-GRL.md",
+      "bytes": 3119,
+      "sha256": "6b23955977043f73977aa9ef8e9d38858d5a246f9237247e29e6bf485f547b49"
     },
     {
       "path": "evidence/graphics/bootanimation-context-v2-manifest.json",
@@ -1599,68 +1579,68 @@
     },
     {
       "path": "patches/donor/grl-al10d-111/init.json",
-      "bytes": 426,
-      "sha256": "5889c42b10583827aadfb5f6333c005a61eeae739fbfbf58d9fcc2b81cfc48a1"
+      "bytes": 444,
+      "sha256": "047ad4f5db64f0d02fe6cb1295102bf4473eebdfd1d6f232a09727eb39422def"
     },
     {
       "path": "patches/donor/grl-al10d-111/libaudio_policy_service.z.so.json",
-      "bytes": 458,
-      "sha256": "6e19015cea80410572271bf6d57a0aa59e8088d9b6efa4120a6097782af4e3fa"
+      "bytes": 500,
+      "sha256": "48b95ddf62f090100221fe6278712b4d3dd83c6a3bf15a7c3e1c0bb9b61fa4be"
     },
     {
       "path": "patches/donor/grl-al10d-111/libcli_tool_client.z.so.json",
-      "bytes": 550,
-      "sha256": "2d923553d23033385e1c25f1818a02a01972b0c30b2fc52c214c9594d6cb7521"
+      "bytes": 587,
+      "sha256": "191565b4e55c00471dbe45d97103ef21daa9a99bef470bceed7e032b4e590b78"
     },
     {
       "path": "patches/donor/grl-al10d-111/libcode_sign_utils.z.so.json",
-      "bytes": 446,
-      "sha256": "4ac90bb4ff44c817036b89dd9bbc523fb4efd6a2cd3f8d6866315e6fd5c9f91b"
+      "bytes": 483,
+      "sha256": "9cbdab5ef22724f759f4c784ac8392c377da71ca67d38fa52059bf13fec8d0c5"
     },
     {
       "path": "patches/donor/grl-al10d-111/libdistributeddatasvcfwk.z.so.json",
-      "bytes": 1145,
-      "sha256": "c1f2250be4c7f1113bad5bf55861c42a4fe48582ba07699859e4262a164dfd94"
+      "bytes": 1188,
+      "sha256": "086fed26387ab9ec7a54ea6d9df1c1f835db5a3c574e1ed1ce94321ec1480351"
     },
     {
       "path": "patches/donor/grl-al10d-111/libkv_store_crypt.z.so.json",
-      "bytes": 1124,
-      "sha256": "e8bb35939aab7e71563d01f35e148c9516f62da5f79479a3ff36a23a353b1f7b"
+      "bytes": 1160,
+      "sha256": "258eb9e9f36b4f22c234a0ff42b081406a9ead6901132f01b69a55f296b85ab0"
     },
     {
       "path": "patches/donor/grl-al10d-111/libnet_tether_manager_if.z.so.json",
-      "bytes": 470,
-      "sha256": "45bedd78f4aece150059134cff877e058b95f9dc49fc196ce40f7c2ed73f2955"
+      "bytes": 513,
+      "sha256": "e0ebaefee59edd1d68d61ee3d4406e1cc41a1c1ff65590591c020632358187bb"
     },
     {
       "path": "patches/donor/grl-al10d-111/librelational_store_crypt.z.so.json",
-      "bytes": 1346,
-      "sha256": "f0e9a6b099da9902b07b19efb1275c7d1e6a14f024cc93805c6b0b3eacae4f63"
+      "bytes": 1390,
+      "sha256": "826cec53f47bc3c435e866dc7a1351b7807e600d705a133f9245305557b78bb3"
     },
     {
       "path": "patches/donor/grl-al10d-111/librender_service_base.z.so.json",
-      "bytes": 640,
-      "sha256": "99b16e464c3b7d09f4ee3d2e3b50f9a5d43db9bb70916f4c2790a8b00718da27"
+      "bytes": 681,
+      "sha256": "49c159577e1b90b12a50b07147f46cf2bf846bbe61ac7e3690725ec5f67cfb1a"
     },
     {
       "path": "patches/donor/grl-al10d-111/libsensor_client.z.so.json",
-      "bytes": 455,
-      "sha256": "56dbccaa2393c5842c71811df6234f196c95ad563975ba8afb4f36346b71163c"
+      "bytes": 490,
+      "sha256": "b522b4632b05f1fe7bb78a883c19c3424294959a0f3bd88b153d0b6a21800a9e"
     },
     {
       "path": "patches/donor/grl-al10d-111/libsps_privacy_indicator_service_intf.z.so.json",
-      "bytes": 485,
-      "sha256": "dbe5c2c5b89a84666a4e68645a378bda31b96d100c57a6146cead21426085856"
+      "bytes": 541,
+      "sha256": "66a54e4baf654d24fcba3fcbbae0f72a5d02dd0504a57c40aaab4decbf7374a7"
     },
     {
       "path": "patches/donor/grl-al10d-111/libtime_system_ability.z.so.json",
-      "bytes": 970,
-      "sha256": "1a0f4cd2b0355fb6d253369715304b19f7ea622c7a7e5a29f68ec9cbee6f98bf"
+      "bytes": 1011,
+      "sha256": "ed4c94ac878c0d3d03affb0e639e6ebb6d4ad20b4617fbde18b1a0a850e50b07"
     },
     {
       "path": "patches/donor/grl-al10d-111/libvulkan.so.json",
-      "bytes": 504,
-      "sha256": "621be66aed70894d5b1286aa76c3cf2198275a99036bdf446d4f9aa2f115e658"
+      "bytes": 530,
+      "sha256": "5218f77cdfa2801189773fa4f3c2d2a13c9aa2452183ae048889cd8f6d5a6d78"
     },
     {
       "path": "patches/donor/libaudio_policy_client.z.so.json",
@@ -1691,6 +1671,26 @@
       "path": "patches/init/file-migrate-hook-guard.json",
       "bytes": 488,
       "sha256": "72f895e562b1faf6ae63c266e43bd6671f2aa1f5945af94b37748a1850dd4fb8"
+    },
+    {
+      "path": "PORTING-FUXI.md",
+      "bytes": 8552,
+      "sha256": "77feeec93659192189f266e979c656eaa6f195a130d33f445d52591139a36481"
+    },
+    {
+      "path": "README.en.md",
+      "bytes": 9319,
+      "sha256": "198b1136e75c50ec56ad2b76d8bca347080f00630fd72bb413f9c3cae7cb02be"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7931,
+      "sha256": "e054d7c431bf00b4d4a4d7f8b1bb2e315b332040d194391f40eb0778c11af6a1"
+    },
+    {
+      "path": "RELEASE.json",
+      "bytes": 449,
+      "sha256": "21465db3e7aed0073e2ca0e50ce09623a66c6c594ff62983fdfd76f7e4ee28f5"
     },
     {
       "path": "runtime/audio/audio/scripts/load-official303-audio-card.sh",
@@ -1978,14 +1978,14 @@
       "sha256": "059b99797678c579bac1e71f3a03879bd95e8af40847afd6dd982080f6c03e1e"
     },
     {
-      "path": "runtime/compat/graphics/ld-musl-namespace-aarch64-New.ini",
-      "bytes": 10497,
-      "sha256": "13adb04dacedf72f728e22c750d3b66b75e8acaad2b8357785e67a09bc045390"
-    },
-    {
       "path": "runtime/compat/graphics/ld-musl-namespace-aarch64-flex.ini",
       "bytes": 9210,
       "sha256": "07effc1d98a33562a9ab6089ffd6513657a28d8e9d1b264cb8e9936f9278af22"
+    },
+    {
+      "path": "runtime/compat/graphics/ld-musl-namespace-aarch64-New.ini",
+      "bytes": 10497,
+      "sha256": "13adb04dacedf72f728e22c750d3b66b75e8acaad2b8357785e67a09bc045390"
     },
     {
       "path": "runtime/compat/graphics/ld-musl-namespace-aarch64-test.ini",
@@ -2133,9 +2133,9 @@
       "sha256": "45acbd403f8c5659db8a0d63129d03a5eb35e2ad7a4be5d4f7cfa49fcce2f54f"
     },
     {
-      "path": "tests/Test-FlashPreflight.ps1",
-      "bytes": 3942,
-      "sha256": "7151fe2413e8b225f34708e850cc93ed902e79d4ce98d3d88f63a5377aaa0731"
+      "path": "SOURCE-SELECTION.json",
+      "bytes": 115408,
+      "sha256": "527633ef7e0f1dcd2441a74d4e7c754260e86c361c604a710d26e94c9c02dcd4"
     },
     {
       "path": "tests/bootstrap/test_probe_serial_v121.c",
@@ -2191,6 +2191,11 @@
       "path": "tests/ipc/token_contract.c",
       "bytes": 9337,
       "sha256": "5828126b3c9c77dc45f613dac5a02b0b6dd34a2aa71b15aefe6874f05b846bd0"
+    },
+    {
+      "path": "tests/Test-FlashPreflight.ps1",
+      "bytes": 3942,
+      "sha256": "7151fe2413e8b225f34708e850cc93ed902e79d4ce98d3d88f63a5377aaa0731"
     },
     {
       "path": "tests/test_android_sparse.py",
@@ -2303,11 +2308,6 @@
       "sha256": "29ef143926a06f37dbe1ec2b6759a60509f6d45475938c907bb7aa17f1afdefa"
     },
     {
-      "path": "tools/Flash-ProMax.ps1",
-      "bytes": 7285,
-      "sha256": "be456a7ac9aa4e7d21ffd689bd362951e98db3236a25786a1710976a93e193ab"
-    },
-    {
       "path": "tools/android_sparse.py",
       "bytes": 8721,
       "sha256": "e52a8b7b26d5ba086a26ae4228399be04be0b765aa68501f5718802015397626"
@@ -2336,6 +2336,11 @@
       "path": "tools/build_display_drm.py",
       "bytes": 3079,
       "sha256": "b73e969847918fa6886017dba18d662970ac44332a0de564797ec36ccbffe8f1"
+    },
+    {
+      "path": "tools/build_full_matrix.py",
+      "bytes": 2698,
+      "sha256": "c97440b0ebbf22f16511c339f63b1ccfbc411e73550e4df6af9314cb4e732e9d"
     },
     {
       "path": "tools/build_ipc_gki.sh",
@@ -2369,8 +2374,8 @@
     },
     {
       "path": "tools/donor-adapt/adapt_donor_grl.py",
-      "bytes": 4999,
-      "sha256": "e1e2cf9b375c9328a8ffdc7929b9687fcd8416cf73751d24a066b42ecbfb5792"
+      "bytes": 5025,
+      "sha256": "3b09a006f5d32d52d16168ba10ee6c5827c70538e71981b5de2a704a8e6d81d5"
     },
     {
       "path": "tools/experience_rule_service.py",
@@ -2381,6 +2386,11 @@
       "path": "tools/extract_huawei_full_ota.py",
       "bytes": 7031,
       "sha256": "e799ccacb6e9146cf4051c2840cffc43b2ea536d1b760e9aeca149dcef5a682c"
+    },
+    {
+      "path": "tools/Flash-ProMax.ps1",
+      "bytes": 7285,
+      "sha256": "be456a7ac9aa4e7d21ffd689bd362951e98db3236a25786a1710976a93e193ab"
     },
     {
       "path": "tools/hiview_event_service.py",
