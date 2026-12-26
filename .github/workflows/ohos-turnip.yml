@@ -103,6 +103,16 @@ jobs:
           STRIP="$LLVM/bin/llvm-strip"; [ -x "$STRIP" ] || STRIP=$(command -v llvm-strip || true)
           RANLIB="$LLVM/bin/llvm-ranlib"; [ -x "$RANLIB" ] || RANLIB=$(command -v llvm-ranlib || command -v ranlib)
           SURF="${{ github.workspace }}/deps/surface-link/libsurface.z.so"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path('deps/mesa3d/src/freedreno/vulkan/meson.build')
+          s = p.read_text()
+          old = 'link_args : [vulkan_icd_link_args, ld_args_bsymbolic, ld_args_gc_sections, ld_args_build_id],'
+          new = f"link_args : [vulkan_icd_link_args, ld_args_bsymbolic, ld_args_gc_sections, ld_args_build_id, '{os.path.abspath('deps/surface-link/libsurface.z.so')}'],"
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, new))
+          PY
           cat > cross-ohos.ini <<EOF
           [binaries]
           c = '$LLVM/bin/clang'
@@ -114,9 +124,9 @@ jobs:
 
           [built-in options]
           c_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot', '-O2', '-D_GNU_SOURCE']
-          cpp_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot', '-O2', '-D_GNU_SOURCE', '-nostdinc++', '-isystem', '$LLVM/include/c++/v1']
+          cpp_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot', '-O2', '-D_GNU_SOURCE']
           c_link_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot']
-          cpp_link_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot', '$SURF', '-Wl,--allow-shlib-undefined']
+          cpp_link_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot', '-Wl,--allow-shlib-undefined']
           default_library = 'static'
           buildtype = 'release'
           b_lto = false
