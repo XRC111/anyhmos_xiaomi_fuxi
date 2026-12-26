@@ -270,7 +270,12 @@ jobs:
           out=$(qemu-aarch64-static "$hp" --sha-selftest 2>&1); rc=$?
           clean=$(printf '%s' "$out" | tr -d ' \r\n')
           echo "sha-selftest rc=$rc raw='$out' clean='$clean'"
-          [ "$rc" = 0 ] && [ "$clean" = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" ] || exit 1
+          if [ "$rc" != 0 ]; then
+            echo "=== qemu -strace ==="
+            qemu-aarch64-static -strace "$hp" --sha-selftest 2>&1 | tail -50
+            exit 1
+          fi
+          [ "$clean" = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" ] || exit 1
           out2=$(qemu-aarch64-static "$hp" --fork-selftest 2>&1); rc2=$?
           echo "fork-selftest rc=$rc2 out='$out2'"
           [ "$rc2" = 0 ] || exit 1
