@@ -75,10 +75,10 @@ jobs:
             -H "Authorization: Bearer $DONOR_TOKEN" \
             -H "Accept: application/octet-stream" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
-            -o deps/grl-libsurface.tar.gz \
-            "https://api.github.com/repos/XRC111/fuxi-donor-libs/releases/assets/947307947"
-          echo "f90bc942c0c26e4eeb17b63749be35258cf2e6f19b82361c90a78a528966ded0  deps/grl-libsurface.tar.gz" | sha256sum -c -
-          tar xzf deps/grl-libsurface.tar.gz -C deps/surface-link
+            -o deps/grl-turnip-link-libs.tar.gz \
+            "https://api.github.com/repos/XRC111/fuxi-donor-libs/releases/assets/947426989"
+          echo "4c3c7cb59eb24b36b2c3e928caa851b2897715d2f61502a4938af9a89d592379  deps/grl-turnip-link-libs.tar.gz" | sha256sum -c -
+          tar xzf deps/grl-turnip-link-libs.tar.gz -C deps/surface-link
           ls -la deps/surface-link
 
       - name: Fetch OpenHarmony Mesa 3D source and apply GRL/Turnip patches
@@ -108,6 +108,7 @@ jobs:
           import os
           sysroot = Path('sdk/native/sysroot').resolve()
           libdir = next(sysroot.glob('usr/lib/aarch64*'))
+          extra_libdir = Path('deps/surface-link').resolve()
           pcdir = Path('deps/pc').resolve()
           pcdir.mkdir(parents=True, exist_ok=True)
           wanted = {
@@ -117,6 +118,8 @@ jobs:
           }
           for name, candidates in wanted.items():
               chosen = next((libdir / c for c in candidates if (libdir / c).is_file()), None)
+              if chosen is None:
+                  chosen = next((extra_libdir / c for c in candidates if (extra_libdir / c).is_file()), None)
               if chosen is None:
                   hits = sorted(p.name for p in libdir.iterdir() if any(k in p.name for k in ('hilog', 'hitrace', 'beget', 'param')))
                   raise SystemExit(f'no lib found in SDK sysroot for {name}; candidates in sysroot libdir: {hits[:40]}')
