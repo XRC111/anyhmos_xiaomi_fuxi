@@ -30,7 +30,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ninja-build patch pkg-config glslang-tools
           python3 -m venv /tmp/mbuild-venv
-          /tmp/mbuild-venv/bin/pip install -q --upgrade pip meson pyelftools setuptools packaging
+          /tmp/mbuild-venv/bin/pip install -q --upgrade pip meson pyelftools setuptools packaging mako pyyaml jinja2
           echo "/tmp/mbuild-venv/bin" >> "$GITHUB_PATH"
           export PATH="/tmp/mbuild-venv/bin:$PATH"
           meson --version
