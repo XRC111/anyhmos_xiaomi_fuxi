@@ -806,6 +806,7 @@ static void fuxi_soft_script(const char *script) {
     note("FUXI script %s exit rc=%d (continuing)",script,rc);
 }
 static int fuxi_stage_runtime(void) {
+    (void)graphics_ram_root; /* kept for sheng branch; fuxi uses unixnu-staged scripts instead */
     /* Stage-1 GRL runtime staged from ext4 unixnu (/graphics is bound from /hmos-store/graphics).
      * Unlike sheng's GEM-locked graphics_ram_root(), scripts here are generated from our GRL
      * recipes and the sha256 of our own freshly built compat binaries. Non-init failures log and
