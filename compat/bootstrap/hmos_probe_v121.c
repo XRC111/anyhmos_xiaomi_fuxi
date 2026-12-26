@@ -412,6 +412,18 @@ static int loop_attach_mount(const char *part) {
     snprintf(g_loop_dev[pi],sizeof(g_loop_dev[pi]),"%s",lpath);
     return 0;
 }
+static void fuxi_bind_store_dir(const char *name,const char *target) {
+    char src[256];struct stat st;
+    snprintf(src,sizeof(src),"/hmos-store/%s",name);
+    if(stat(src,&st)!=0||!S_ISDIR(st.st_mode)){note("FUXI store dir %s not present; using ramdisk %s",src,target);return;}
+    /* ramdisk init_entry creates /graphics and /stock-gpu-firmware as symlinks; unlink and use a real mountpoint. */
+    struct stat lst;
+    if(lstat(target,&lst)==0&&S_ISLNK(lst.st_mode))unlink(target);
+    makedir(target);
+    umount2(target,MNT_DETACH);
+    if(mount(src,target,NULL,MS_BIND,0)<0){note("FUXI bind %s -> %s failed: %s",src,target,strerror(errno));return;}
+    note("FUXI store dir bound: %s -> %s",src,target);
+}
 static void fuxi_partitions_loop(void) {
     if(fuxi_mount_store()<0){note("FUXI store unavailable; no loop images mounted (super NOT touched)");return;}
     static const char *const wanted[]={"system","vendor","sys_prod","preload"};
@@ -787,6 +799,30 @@ static int ram_mount(const char *target,const char *options) {
     return mount("tmpfs",target,"tmpfs",MS_NOSUID|MS_NODEV,options);
 }
 #include "probe_graphics_v118.inc"
+#ifdef SHENG_FUXI_LOOP_ROOT
+static void fuxi_soft_script(const char *script) {
+    if(access(script,R_OK)!=0){note("FUXI optional script absent: %s",script);return;}
+    int rc=graphics_run_script(script);
+    note("FUXI script %s exit rc=%d (continuing)",script,rc);
+}
+static int fuxi_stage_runtime(void) {
+    /* Stage-1 GRL runtime staged from ext4 unixnu (/graphics is bound from /hmos-store/graphics).
+     * Unlike sheng's GEM-locked graphics_ram_root(), scripts here are generated from our GRL
+     * recipes and the sha256 of our own freshly built compat binaries. Non-init failures log and
+     * continue so we reach donor init and get real serial evidence. */
+    if(mkdirs("/hmos-root/compat/lib64")<0||mkdirs("/hmos-root/compat/bin")<0||mkdirs("/hmos-root/compat/etc")<0)return -1;
+    fuxi_soft_script("/graphics/apply-grl-recipes.sh");
+    fuxi_soft_script("/graphics/stage-compat-binaries.sh");
+    fuxi_soft_script("/graphics/fuxi-extra.sh");
+    makedir("/compat");
+    if(mount("/hmos-root/compat","/compat",NULL,MS_BIND,0)<0&&errno!=EBUSY)note("FUXI outer /compat bind failed: %s",strerror(errno));
+    textfile("/hmos-root/system/etc/ld-musl-aarch64.path",
+        "/compat/lib64:/system/lib64:/system/lib64/platformsdk:/system/lib64/chipset-sdk-sp:/system/lib64/chipset-sdk:/vendor/lib64:\n");
+    if(access("/hmos-root/compat/bin/init",X_OK)!=0){note("FUXI patched init missing at /hmos-root/compat/bin/init");return -1;}
+    note("FUXI stage-1 runtime staged; /compat/bin/init ready for donor init handoff");
+    return 0;
+}
+#endif
 static int hmos_root(void) {
     /* The collector was forked before this point and keeps umask 0077.
      * Native init and its RAM filesystem use the normal boot umask. */
@@ -827,7 +863,11 @@ static int hmos_root(void) {
 #endif
     const char *state_dirs[]={"/hmos-root/dev/__parameters__","/hmos-root/data/service/el0/startup/init","/hmos-root/data/service/el1/startup/parameters","/hmos-root/data/local/tmp","/hmos-root/data/service/el1/public","/hmos-root/data/app/el1","/hmos-root/data/storage/el1","/hmos-root/data/storage/el2","/hmos-root/data/service/el1/public/for-all-app","/hmos-root/data/service/el1/startup","/hmos-root/data/data"};
     for(unsigned i=0;i<sizeof(state_dirs)/sizeof(state_dirs[0]);i++)if(mkdirs(state_dirs[i])<0)return -1;
+#ifdef SHENG_FUXI_LOOP_ROOT
+    if(fuxi_stage_runtime()<0)return -1;
+#else
     if(graphics_ram_root()<0)return -1;
+#endif
     for(unsigned i=0;i<sizeof(logical_parts)/sizeof(logical_parts[0]);i++){
         char source[256],dest[256],alias[256],link[256];struct stat st;
 #ifdef SHENG_FUXI_LOOP_ROOT
@@ -1036,6 +1076,10 @@ static void trace_handoff(int kind) {
                 int out=open("/hmos-root/dev/kmsg",O_WRONLY|O_CLOEXEC);if(out>=0){dup2(out,1);dup2(out,2);close(out);}
                 if(chroot("/hmos-root")<0||chdir("/")<0){note("HMOS chroot failed: %s; HOLD",strerror(errno));return;}
                 clearenv();setenv("PATH","/system/bin:/vendor/bin",1);
+#ifdef SHENG_FUXI_LOOP_ROOT
+    setenv("PATH","/system/bin:/compat/bin:/vendor/bin",1);
+    setenv("LD_LIBRARY_PATH","/compat/lib64:/system/lib64:/system/lib64/platformsdk:/system/lib64/chipset-sdk-sp:/system/lib64/chipset-sdk:/vendor/lib64",1);
+#endif
                 if(kind==1){char *args[]={"/system/lib/ld-musl-aarch64.so.1","--list","/system/bin/init",NULL};execv(args[0],args);}
                 else {char *args[]={"/compat/bin/init","--second-stage",NULL};execv(args[0],args);}
                 note("HMOS exec failed: %s; HOLD",strerror(errno));return;
@@ -1091,7 +1135,10 @@ int main(int argc,char **argv) {
     for(int i=0;i<50;i++){discover();persistent();drain();watchdog();usb_setup();serial_tick();usleep(100000);}
     char misc[2048];if(readfile("/proc/misc",misc,sizeof(misc))>0){char *save,*p=strtok_r(misc,"\n",&save);while(p){unsigned n;char name[128];if(sscanf(p,"%u %127s",&n,name)==2&&!strcmp(name,"device-mapper"))mknod("/dev/mapper/control",S_IFCHR|0600,makedev(10,n));p=strtok_r(NULL,"\n",&save);}}
     #ifdef SHENG_FUXI_LOOP_ROOT
-    fuxi_partitions_loop();snapshots();drain();
+    fuxi_partitions_loop();
+    fuxi_bind_store_dir("graphics","/graphics");
+    fuxi_bind_store_dir("stock-gpu-firmware","/stock-gpu-firmware");
+    snapshots();drain();
 #else
     partitions("/dev/block/by-name/super",0);snapshots();drain();
 #endif

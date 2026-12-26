@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ohos-full-compat-${{ github.ref }}
@@ -204,4 +205,66 @@ jobs:
             work/current-build/**
             work/full-build-report.json
           if-no-files-found: warn
+          retention-days: 7
+
+  stage1-bundle:
+    needs: build
+    if: ${{ success() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: download fresh compat build outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: ohos-full-build
+          path: compat-build
+      - name: download GKI IPC module artifact
+        uses: actions/download-artifact@v4
+        with:
+          run-id: '50511181779'
+          artifact-ids: '17319520651'
+          path: ipc-artifact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: private GRL recipe inputs + static busybox
+        env:
+          DONOR_TOKEN: ${{ secrets.DONOR_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p deps/recipe-inputs deps/busybox
+          curl -fsSL --retry 3 \
+            -H "Authorization: Bearer $DONOR_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -o deps/grl-recipe-inputs.tar.gz \
+            "https://api.github.com/repos/XRC111/fuxi-donor-libs/releases/assets/947013298"
+          echo "dbc67d696c6c2bf0bcaf656139fa85a7d9f161cf327bcb9e6c5b14626f8bf6a8  deps/grl-recipe-inputs.tar.gz" | sha256sum -c -
+          tar xzf deps/grl-recipe-inputs.tar.gz -C deps/recipe-inputs
+
+          curl -fSL --retry 3 \
+            -o deps/busybox.deb \
+            "https://deb.debian.org/debian/pool/main/b/busybox/busybox-static_1.35.0-4+deb12u1+b1_arm64.deb"
+          echo "732c9135564fc71337e0e05fb4da4d11e6c28c1834bce3e405e575afef2a52f5  deps/busybox.deb" | sha256sum -c -
+          dpkg -x deps/busybox.deb deps/busybox
+          file deps/busybox/bin/busybox
+      - name: build stage-1 graphics and ramdisk bundles
+        run: |
+          set -euo pipefail
+          ko=$(find ipc-artifact -name 'sheng_hmos_ipc.ko' -print -quit)
+          [ -n "$ko" ] || { find ipc-artifact | head -30; exit 1; }
+          python3 tools/donor-adapt/build-grl-stage1.py \
+            --recipe-inputs deps/recipe-inputs \
+            --compat-build compat-build \
+            --busybox deps/busybox/bin/busybox \
+            --ipc-ko "$ko" \
+            --out out-stage1
+      - name: upload stage-1 bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuxi-stage1-bundles
+          path: |
+            out-stage1/graphics.tar.gz
+            out-stage1/ramdisk.tar.gz
+            out-stage1/stage1-build-report.json
+          if-no-files-found: error
           retention-days: 7

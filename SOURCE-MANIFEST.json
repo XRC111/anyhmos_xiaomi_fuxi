@@ -19,8 +19,8 @@
     },
     {
       "path": ".github/workflows/ohos-full-compat.yml",
-      "bytes": 9862,
-      "sha256": "b110fb24e7ae97a9a1ebbeafd88deda84f6d0c187024350f5d05762fccc6f338"
+      "bytes": 12412,
+      "sha256": "9dbbf194f4b11a9d2851632f34974e7cee575eba688f86e2564152c7ccc24b1b"
     },
     {
       "path": ".gitignore",
@@ -429,8 +429,8 @@
     },
     {
       "path": "compat/bootstrap/hmos_probe_v121.c",
-      "bytes": 80366,
-      "sha256": "f114063acdfbb0c3ac8c4a8dc76f68b0e476c35a4260857d7ce3cd6cdbbc147b"
+      "bytes": 83094,
+      "sha256": "26623c9bb748f2b0011c07f58d19f4f0df751106cc759d6735586417cc587a61"
     },
     {
       "path": "compat/bootstrap/init_entry.c",
@@ -2391,6 +2391,11 @@
       "path": "tools/donor-adapt/adapt_donor_grl.py",
       "bytes": 5025,
       "sha256": "3b09a006f5d32d52d16168ba10ee6c5827c70538e71981b5de2a704a8e6d81d5"
+    },
+    {
+      "path": "tools/donor-adapt/build-grl-stage1.py",
+      "bytes": 11916,
+      "sha256": "f922386b987e0bb7845b7ead6770beb2d8ab9ea5b09d60fc7c90d14fe8e39e03"
     },
     {
       "path": "tools/donor-adapt/extra_manual_recipes.py",
