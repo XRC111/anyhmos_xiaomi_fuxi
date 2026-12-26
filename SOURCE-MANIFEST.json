@@ -24,8 +24,8 @@
     },
     {
       "path": ".github/workflows/ohos-turnip.yml",
-      "bytes": 8015,
-      "sha256": "12976754da544cb309f5c091e4ed16c66e20d13b73fae53787c1b332a8bfdd02"
+      "bytes": 8161,
+      "sha256": "cdeec1a435632b41a288b47a32c885fd45569ce261090b0c34ca30c7a339fbb3"
     },
     {
       "path": ".gitignore",

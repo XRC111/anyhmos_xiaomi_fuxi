@@ -98,9 +98,10 @@ jobs:
           set -euo pipefail
           SDK="${{ github.workspace }}/sdk/native"
           LLVM="$SDK/llvm"
-          AR="$LLVM/llvm-ar"; [ -x "$AR" ] || AR=$(command -v llvm-ar)
-          STRIP="$LLVM/llvm-strip"; [ -x "$STRIP" ] || STRIP=$(command -v llvm-strip)
-          RANLIB="$LLVM/llvm-ranlib"; [ -x "$RANLIB" ] || RANLIB=$(command -v llvm-ranlib)
+          ls "$LLVM/bin" | grep -E '^(llvm-ar|llvm-strip|llvm-ranlib|clang)' | head -20
+          AR="$LLVM/bin/llvm-ar"; [ -x "$AR" ] || AR=$(command -v llvm-ar || command -v ar)
+          STRIP="$LLVM/bin/llvm-strip"; [ -x "$STRIP" ] || STRIP=$(command -v llvm-strip || true)
+          RANLIB="$LLVM/bin/llvm-ranlib"; [ -x "$RANLIB" ] || RANLIB=$(command -v llvm-ranlib || command -v ranlib)
           SURF="${{ github.workspace }}/deps/surface-link/libsurface.z.so"
           cat > cross-ohos.ini <<EOF
           [binaries]
