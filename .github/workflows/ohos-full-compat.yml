@@ -168,13 +168,16 @@ jobs:
             -Dcairo-tests=disabled -Dman-pages=disabled -Dvalgrind=disabled -Dtests=false -Ddefault_library=static
           meson compile -C build -j 4
           find build -name 'libdrm.a' -exec cp {} "${{ github.workspace }}/deps/stage/lib/libdrm.a" \;
-          cp -r include/*.h "${{ github.workspace }}/deps/stage/include/"
+          STAGE_INC="${{ github.workspace }}/deps/stage/include"
           mkdir -p "${{ github.workspace }}/deps/stage/include/libdrm"
-          cp -r include/drm/*.h "${{ github.workspace }}/deps/stage/include/libdrm/" 2>/dev/null || true
-          cp build/include/*.h "${{ github.workspace }}/deps/stage/include/" 2>/dev/null || true
-          cp build/include/drm/*.h "${{ github.workspace }}/deps/stage/include/libdrm/" 2>/dev/null || true
-          cp build/libdrm*.h "${{ github.workspace }}/deps/stage/include/" 2>/dev/null || true
-          ls -la "${{ github.workspace }}/deps/stage/lib" "${{ github.workspace }}/deps/stage/include"
+          cp -f ./*.h "$STAGE_INC/"
+          cp -f include/drm/*.h "${{ github.workspace }}/deps/stage/include/libdrm/"
+          cp -f include/drm/*.h "$STAGE_INC/"
+          find build -name '*.h' -exec cp -f {} "$STAGE_INC/" \; 2>/dev/null || true
+          test -s "$STAGE_INC/xf86drm.h"
+          test -s "$STAGE_INC/libdrm/drm.h"
+          test -s "$STAGE_INC/drm_fourcc.h"
+          ls -la "${{ github.workspace }}/deps/stage/lib" "$STAGE_INC" | head -40
 
       - name: build all targets (independent per target)
         run: |
