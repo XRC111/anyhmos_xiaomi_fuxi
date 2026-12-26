@@ -1,0 +1,192 @@
+name: ohos-turnip
+
+on:
+  workflow_dispatch:
+    inputs:
+      kmds:
+        description: freedreno-kmds list (e.g. kgsl or msm,kgsl)
+        type: string
+        default: "kgsl"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ohos-turnip-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  turnip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      MESA_COMMIT: "ea74a6339917390657db153cb9792f9ccac9f5ae"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: tools (meson in venv + ninja)
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build patch pkg-config
+          python3 -m venv /tmp/mbuild-venv
+          /tmp/mbuild-venv/bin/pip install -q --upgrade pip meson pyelftools
+          echo "/tmp/mbuild-venv/bin" >> "$GITHUB_PATH"
+          meson --version
+          ninja --version
+
+      - name: Cache OpenHarmony SDK tarball
+        uses: actions/cache@v4
+        with:
+          path: sdk-dl
+          key: ohos-sdk-6.0-public-a315834ac1
+          restore-keys: ohos-sdk-6.0-public-
+
+      - name: OpenHarmony SDK 6.0 (native)
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          mkdir -p sdk-dl
+          if [ ! -f sdk-dl/sdk.tar.gz ]; then
+            curl -fSL --retry 3 --retry-delay 3 --connect-timeout 30 --speed-time 30 --speed-limit 10240 \
+              -o sdk-dl/sdk.tar.gz "https://repo.huaweicloud.com/openharmony/os/6.0-Release/ohos-sdk-windows_linux-public.tar.gz"
+          fi
+          echo "a315834ac133625efc912bd078f3e2b2550868d04aef1b5aa4f9679c8b3c9d8e  sdk-dl/sdk.tar.gz" | sha256sum -c -
+          cd sdk-dl && tar xzf sdk.tar.gz && cd ..
+          native=$(find sdk-dl -name 'native-linux-x64-*.zip' | head -1)
+          [ -n "$native" ] || native=$(find sdk-dl -name 'native-*.zip' | head -1)
+          echo "native zip: $native"
+          mkdir -p sdk/unpacked
+          unzip -q "$native" -d sdk/unpacked
+          c=$(find sdk/unpacked -path '*/llvm/bin/clang' -print -quit)
+          nroot=$(cd "$(dirname "$c")/../.." && pwd)
+          ln -sfn "$nroot" sdk/native
+          sdk/native/llvm/bin/clang --version
+          ls sdk/native/llvm/include/c++/v1/vector
+
+      - name: GRL libsurface link stub
+        env:
+          DONOR_TOKEN: ${{ secrets.DONOR_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p deps/surface-link
+          curl -fsSL --retry 3 \
+            -H "Authorization: Bearer $DONOR_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -o deps/grl-libsurface.tar.gz \
+            "https://api.github.com/repos/XRC111/fuxi-donor-libs/releases/assets/947307947"
+          echo "f90bc942c0c26e4eeb17b63749be35258cf2e6f19b82361c90a78a528966ded0  deps/grl-libsurface.tar.gz" | sha256sum -c -
+          tar xzf deps/grl-libsurface.tar.gz -C deps/surface-link
+          ls -la deps/surface-link
+
+      - name: Fetch OpenHarmony Mesa 3D source and apply GRL/Turnip patches
+        run: |
+          set -euo pipefail
+          mkdir -p deps/mesa-tar deps/mesa3d
+          curl -fSL --retry 3 -o deps/mesa.tar.gz "https://codeload.github.com/openharmony/third_party_mesa3d/tar.gz/$MESA_COMMIT"
+          tar xzf deps/mesa.tar.gz -C deps/mesa-tar
+          src=$(find deps/mesa-tar -mindepth 1 -maxdepth 1 -type d | head -1)
+          cp -a "$src/." deps/mesa3d/
+          cp external/overlays/source--mesa3d/src/freedreno/vulkan/tu_ohos.cc external/overlays/source--mesa3d/src/freedreno/vulkan/tu_ohos.h deps/mesa3d/src/freedreno/vulkan/
+          patch -p1 -d deps/mesa3d --batch < external/patches/source--mesa3d.patch
+          cat deps/mesa3d/VERSION
+
+      - name: Cross-compile Turnip libvulkan_freedreno.so for aarch64-linux-ohos
+        run: |
+          set -euo pipefail
+          SDK="${{ github.workspace }}/sdk/native"
+          LLVM="$SDK/llvm"
+          AR="$LLVM/llvm-ar"; [ -x "$AR" ] || AR=$(command -v llvm-ar)
+          STRIP="$LLVM/llvm-strip"; [ -x "$STRIP" ] || STRIP=$(command -v llvm-strip)
+          RANLIB="$LLVM/llvm-ranlib"; [ -x "$RANLIB" ] || RANLIB=$(command -v llvm-ranlib)
+          SURF="${{ github.workspace }}/deps/surface-link/libsurface.z.so"
+          cat > cross-ohos.ini <<EOF
+          [binaries]
+          c = '$LLVM/bin/clang'
+          cpp = '$LLVM/bin/clang++'
+          ar = '$AR'
+          strip = '$STRIP'
+          ranlib = '$RANLIB'
+          pkg-config = 'false'
+
+          [built-in options]
+          c_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot', '-O2', '-D_GNU_SOURCE']
+          cpp_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot', '-O2', '-D_GNU_SOURCE', '-nostdinc++', '-isystem', '$LLVM/include/c++/v1']
+          c_link_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot']
+          cpp_link_args = ['--target=aarch64-linux-ohos', '--sysroot=$SDK/sysroot', '$SURF', '-Wl,--allow-shlib-undefined']
+          default_library = 'static'
+          buildtype = 'release'
+          b_lto = false
+
+          [host_machine]
+          system = 'ohos'
+          cpu_family = 'aarch64'
+          cpu = 'aarch64'
+          endian = 'little'
+          EOF
+          meson setup mesa-build deps/mesa3d --cross-file cross-ohos.ini \
+            -Dvulkan-drivers=freedreno \
+            -Dfreedreno-kmds="${{ inputs.kmds }}" \
+            -Dplatforms=ohos \
+            -Dgallium-drivers= \
+            -Dopengl=false \
+            -Dgles1=disabled \
+            -Dgles2=disabled \
+            -Dglx=disabled \
+            -Degl=disabled \
+            -Dgbm=disabled \
+            -Dllvm=disabled \
+            -Dbuild-tests=false \
+            -Dvalgrind=disabled \
+            -Dperfetto=false \
+            -Dxmlconfig=disabled \
+            -Dshader-cache=disabled \
+            -Dtools= \
+            -Dmesa-clc=disabled
+          ninja -C mesa-build src/freedreno/vulkan/libvulkan_freedreno.so -j "$(nproc)"
+          ls -lh mesa-build/src/freedreno/vulkan/libvulkan_freedreno.so
+          cp mesa-build/src/freedreno/vulkan/libvulkan_freedreno.so .
+
+      - name: Verify ELF and write report
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          out = {'exists': False}
+          p = Path('libvulkan_freedreno.so')
+          if p.is_file() and p.stat().st_size > 0:
+              from elftools.elf.elffile import ELFFile
+              with open(p, 'rb') as f:
+                  elf = ELFFile(f)
+                  machine = elf['e_machine']
+                  needed = []
+                  ds = elf.get_section_by_name('.dynamic')
+                  if ds:
+                      for t in ds.iter_tags():
+                          if t.entry.d_tag == 'DT_NEEDED':
+                              needed.append(t.needed)
+                  dynsym = elf.get_section_by_name('.dynsym')
+                  exports = sorted(s.name for s in dynsym.iter_symbols() if s['st_shndx'] != 'SHN_UNDEF' and s.name.startswith('vk')) if dynsym else []
+              out = {'exists': True, 'size_bytes': p.stat().st_size, 'machine': str(machine), 'dt_needed': needed, 'vk_exports_count': len(exports), 'sample_exports': exports[:12], 'kmds': os.environ.get('KMDS', '')}
+              print('TURNIP_ELF', json.dumps(out))
+          else:
+              print('libvulkan_freedreno.so not produced (check meson/ninja logs)')
+          Path('turnip-report.json').write_text(json.dumps(out, indent=2) + '\n')
+          PY
+        env:
+          KMDS: ${{ inputs.kmds }}
+
+      - name: upload turnip artifacts and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ohos-turnip-lib
+          path: |
+            libvulkan_freedreno.so
+            turnip-report.json
+            cross-ohos.ini
+            mesa-build/meson-logs/meson-log.txt
+          if-no-files-found: warn
+          retention-days: 7
