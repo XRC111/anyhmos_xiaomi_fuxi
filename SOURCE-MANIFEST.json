@@ -14,8 +14,8 @@
     },
     {
       "path": ".github/workflows/ohos-compat.yml",
-      "bytes": 5152,
-      "sha256": "025f369505949ed61940ef1200f549afdd4e100cca89bcee0075d7f6b96f9de5"
+      "bytes": 5163,
+      "sha256": "3affa192eeebae7ebd7eb0de25b726f6e86d7fbf2a7dc61e503e66ca5df7c4aa"
     },
     {
       "path": ".github/workflows/ohos-full-compat.yml",
@@ -906,6 +906,11 @@
       "path": "compat/touch/bridge.cpp",
       "bytes": 10001,
       "sha256": "189a178d31168f2b0997a7472812cd5cc19c3d16cf4391646bb58eab99e6dca5"
+    },
+    {
+      "path": "compat/touch/evdev_bridge.c",
+      "bytes": 13784,
+      "sha256": "896fe9618a436960ce529bcf42a074e89d16833fcd628cedd9dcd559ae1efa34"
     },
     {
       "path": "compat/touch/launcher.c",
@@ -2349,8 +2354,8 @@
     },
     {
       "path": "tools/build_current.py",
-      "bytes": 17361,
-      "sha256": "9e811864d9912a1d218282183eba8eb5b66d0be43e95c26438dabf2d09e56d62"
+      "bytes": 17756,
+      "sha256": "f32a0cb6aba300baf4d12c548af923dbe90b501b4443c87c1e7905d8c7d59ab2"
     },
     {
       "path": "tools/build_display_drm.py",
@@ -2399,8 +2404,8 @@
     },
     {
       "path": "tools/donor-adapt/build-grl-stage1.py",
-      "bytes": 12197,
-      "sha256": "a8bda0b1994d38e36dc3776c572fad73fd889dcbdba16887b23def5ba503bd43"
+      "bytes": 12928,
+      "sha256": "2c82ef59f06ea74bc8d68146327c228e4ad70e436ff5a0e5c4bca28dc3d239db"
     },
     {
       "path": "tools/donor-adapt/extra_manual_recipes.py",
