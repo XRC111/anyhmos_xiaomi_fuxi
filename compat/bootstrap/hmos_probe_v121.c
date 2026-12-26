@@ -205,7 +205,7 @@ static void persistent(void) {
     if(logfd>=0)return;
 #ifdef SHENG_FUXI_LOOP_ROOT
     if(fuxi_mount_store()<0)return;
-    if(makedir("/hmos-store/logs")<0)return;
+    makedir("/hmos-store/logs");
     char id[128]="unknown";readfile("/proc/sys/kernel/random/boot_id",id,sizeof(id));id[strcspn(id,"\r\n")]=0;
     snprintf(logpath,sizeof(logpath),"/hmos-store/logs/probe-%s.log",id);
     logfd=open(logpath,O_CREAT|O_EXCL|O_WRONLY|O_CLOEXEC|O_DSYNC|O_NOFOLLOW,0600);
