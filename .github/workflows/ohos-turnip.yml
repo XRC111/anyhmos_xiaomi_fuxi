@@ -32,6 +32,7 @@ jobs:
           python3 -m venv /tmp/mbuild-venv
           /tmp/mbuild-venv/bin/pip install -q --upgrade pip meson pyelftools
           echo "/tmp/mbuild-venv/bin" >> "$GITHUB_PATH"
+          export PATH="/tmp/mbuild-venv/bin:$PATH"
           meson --version
           ninja --version
 
