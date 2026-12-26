@@ -1159,8 +1159,8 @@
     },
     {
       "path": "DONOR-ADAPT-GRL.md",
-      "bytes": 3119,
-      "sha256": "6b23955977043f73977aa9ef8e9d38858d5a246f9237247e29e6bf485f547b49"
+      "bytes": 5552,
+      "sha256": "9f6601f1ca70f35066415d82199046b752d7fd48d5dc5bbc90be95125b4aafb3"
     },
     {
       "path": "evidence/graphics/bootanimation-context-v2-manifest.json",
@@ -1583,6 +1583,11 @@
       "sha256": "047ad4f5db64f0d02fe6cb1295102bf4473eebdfd1d6f232a09727eb39422def"
     },
     {
+      "path": "patches/donor/grl-al10d-111/libaudio_policy_client.z.so.json",
+      "bytes": 918,
+      "sha256": "6dadfa08070b0c2fb970e09e8391b628563673c7b9498c0c3301ad53d6cdfe8c"
+    },
+    {
       "path": "patches/donor/grl-al10d-111/libaudio_policy_service.z.so.json",
       "bytes": 500,
       "sha256": "48b95ddf62f090100221fe6278712b4d3dd83c6a3bf15a7c3e1c0bb9b61fa4be"
@@ -1643,6 +1648,11 @@
       "sha256": "5218f77cdfa2801189773fa4f3c2d2a13c9aa2452183ae048889cd8f6d5a6d78"
     },
     {
+      "path": "patches/donor/grl-al10d-111/libwifi_sdk.z.so.json",
+      "bytes": 1107,
+      "sha256": "e002c8e37b947abed74486d9ca1bf20da82a13c5820ae02282e72ee7eedf7687"
+    },
+    {
       "path": "patches/donor/libaudio_policy_client.z.so.json",
       "bytes": 408,
       "sha256": "8121ed7fbc3e786c181a0675d4f70e00a053ff978dfe644d014758372a566687"
@@ -1674,8 +1684,8 @@
     },
     {
       "path": "PORTING-FUXI.md",
-      "bytes": 11598,
-      "sha256": "79b091e0d6d1007c1051f947761e323aca1ec1f7518e414b7b0c540df2cd3c66"
+      "bytes": 11641,
+      "sha256": "c827fcf85eb80cb6cfd1748e906a0d5970f338913ac6a7531f68470a86df1791"
     },
     {
       "path": "README.en.md",
@@ -2381,6 +2391,16 @@
       "path": "tools/donor-adapt/adapt_donor_grl.py",
       "bytes": 5025,
       "sha256": "3b09a006f5d32d52d16168ba10ee6c5827c70538e71981b5de2a704a8e6d81d5"
+    },
+    {
+      "path": "tools/donor-adapt/extra_manual_recipes.py",
+      "bytes": 3149,
+      "sha256": "84a18ca2622eea63598a38acdfbed4981ae7253045513afb931547f7ac867e2f"
+    },
+    {
+      "path": "tools/donor-adapt/verify_grl_recipes.py",
+      "bytes": 2718,
+      "sha256": "79b2448a820af1accc8b6c00ce43d7144102b8aab8c975b17fe63c8c1aff137d"
     },
     {
       "path": "tools/experience_rule_service.py",

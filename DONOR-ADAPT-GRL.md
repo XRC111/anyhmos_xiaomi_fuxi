@@ -22,11 +22,21 @@ Its GRL site at 0x3b454 is the only `mov w0,#0xc; mov w1,#0x800; b +0xc` triple
 (the other mov w0,#0xc at 0x29670 is followed by `bl`, not `b`); the GEM branch delta
 +0xE8 gives the new target 0x3b544.
 
-## Result: 13 of 17 recipes re-anchored (device_validated = false)
+## Result: 15 of 17 recipes re-anchored and verified (device_validated = false)
+
+All 15 recipes below have been run through the repository's own `tools/apply_guarded_elf_patch.py`
+against the original GRL-AL10D `system.img` files (`ok=15 fail=0`, every input SHA-256, before-bytes
+and output SHA-256 checked; the `name` field was added to each JSON because that tool reads `spec['name']`).
+Reproduce on any machine with the extracted `system.img` tree using:
+
+```sh
+python3 tools/donor-adapt/verify_grl_recipes.py <grl-system-root> patches/donor/grl-al10d-111 /tmp/verify-grl
+```
 
 | recipe | changes |
 | --- | --- |
 | init | etc/init -> etc/shn string, GRL offset 0x8f5d |
+| libaudio_policy_client.z.so | 1 (nonblocking GetSystemAbility for SA3009; manual mapping, GRL 0x35288) |
 | libaudio_policy_service.z.so | 1 |
 | libcli_tool_client.z.so | 2 (LoadCliToolMgrService) |
 | libcode_sign_utils.z.so | 1 |
@@ -39,16 +49,33 @@ Its GRL site at 0x3b454 is the only `mov w0,#0xc; mov w1,#0x800; b +0xc` triple
 | libsps_privacy_indicator_service_intf.z.so | 1 (InitializeProxy) |
 | libtime_system_ability.z.so | 3 (manual mapping, 0x3b454) |
 | libvulkan.so | 1 (/system/etc:/vendor/etc -> /compat/etc) |
+| libwifi_sdk.z.so | 2 (nonblocking SA lookup vtable slot #0x20->#0x28 + skip blocking retry block; manual mapping) |
 
-## Still unresolved: 4 recipes
+### How the two manual mappings were verified (disassembly evidence)
+
+- `libaudio_policy_client.z.so` (platformsdk): GEM patched `and w0,w20,#1 -> mov w0,#0` inside
+  `GetAudioPolicyManagerProxy(bool)`. In GRL `GetAudioPolicyManagerProxy` (file 0x3519c) computes the
+  flag at **file 0x35288** as `and w1,w20,#1` and passes it in `w1` to local helper **0x3543c**. That helper
+  saves `w20=w1`, calls `SystemAbilityManagerClient::GetSystemAbilityManager`, then `tbz w20,#0`:
+  bit0=1 selects vtable `#0x20` (`LoadSystemAbility`, blocking); bit0=0 selects vtable `#0x28`
+  (`GetSystemAbility`, nonblocking) with `w1=#0xbc1` (decimal **3009**). Changing 0x35288 to `mov w1,#0`
+  (`01008052`) forces the nonblocking `GetSystemAbility(SA3009)` branch.
+- `libwifi_sdk.z.so` (platformsdk): GEM patched a SystemAbilityManager vtable `ldr` (`#0x20`->`#0x28`) and
+  skipped the active-load retry with `b +0x6c` (`1b000014`). In GRL:
+  1. **file 0x48abc** is `ldr x9,[x23,#0x20]` immediately before `add x8,sp,#0x18; mov x0,x20; mov w1,w22; blr x9`
+     — the same `SystemAbilityManager` sret-in-`x8` call shape as the reference patches; after is
+     `ldr x9,[x23,#0x28]` (bit10 set).
+  2. **file 0x48cc8** is `bl WifiSaLoadManager::GetInstance` at the start of the retry block after the
+     failure HiLog. Replacing it with GEM's exact `b +0x6c` (`1b000014`) branches to `va_target` (file
+     **0x48d34**), verified with capstone to be an instruction boundary (`adrp x8` starting the final
+     `HiLogPrint` + `mov w21,wzr` return-false block), and the skipped span is exactly **27 instructions**
+     (`WifiSaLoadManager::LoadWifiSa` + second blocking `LoadSystemAbility` + `cbnz` retry-back).
+
+## Still unresolved: 2 recipes (intentionally not guessed)
 
 | recipe | why |
 | --- | --- |
-| libaudio_policy_client.z.so | `and w0,w20,#1` is not in GetAudioPolicyManagerProxy in the GRL build; the symbol contains `and w1,w20,#1` at 0x35288 but that is an argument before a call, not the same return path. Needs review. |
-| libdevicestatus_service.z.so | the two `bl` instructions patched to NOP in DeviceStatusService::OnStart (GEM offsets 524224/524244) do not exist as those byte patterns in the GRL function. |
-| libmemmgrservice.z.so | a 348-byte helper replacement plus a branch; a manual reverse-engineering patch, 0 matching before bytes in GRL. |
-| libwifi_sdk.z.so | the ldr (x22+0x20 vs 0x28) and `bl`->`b` patterns are not in the GRL build. |
+| libdevicestatus_service.z.so | GEM NOPs two `bl` 20 bytes apart in `OnStart` ("optional distributed startup disabled"). GRL's `OnStart` has different callees and spacing; there is no pair whose exact target equivalence is proven, and blindly NOPing startup calls risks breaking DeviceStatusManager. Not on the touch path (our touch bridge uses input nodes). |
+| libmemmgrservice.z.so | GEM replaces an existing small function's body (GEM 0x132cb8) with a 348-byte raw-syscall `/proc/meminfo` `MemAvailable:` reader and changes another `bl` into `b +0xc`. The matching GRL IPC helper body/call-site pair has not been positively identified (the `MemAvailable:` strings found so far were static `std::string` constructors). Left unpatched until mapped. |
 
-These four libs are left as GRL originals for now. Before flashing anything, each
-`output_sha256` must be checked against the file produced by applying the recipe, and
-none of this has been run on the device.
+These two libs are left as GRL originals for now. None of this has been run on the device yet.

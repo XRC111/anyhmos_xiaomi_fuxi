@@ -1,0 +1,29 @@
+{
+  "name": "libwifi_sdk.z.so",
+  "path": "/system/lib64/platformsdk/libwifi_sdk.z.so",
+  "input_sha256": "b82af840a2b2ce591cac5301dfd29287438adccc573df515a6afbc225ae2a714",
+  "output_sha256": "213dc9eaab0c5e48ed2c3f07b32eaf99bcb54a7e22bfe96a6c0e424b1ddea3e6",
+  "changes": [
+    {
+      "offset": 297660,
+      "before": "e91240f9",
+      "after": "e91640f9"
+    },
+    {
+      "offset": 298184,
+      "before": "32bf0094",
+      "after": "1b000014"
+    }
+  ],
+  "relocation_evidence": [
+    {
+      "kind": "manual_grl_mapping",
+      "note": "Site 1 (0x48abc): SystemAbilityManager vtable #0x20 (LoadSystemAbility blocking) -> #0x28 (nonblocking overload) in `ldr x9,[x23,#0x20]`."
+    },
+    {
+      "kind": "manual_grl_mapping",
+      "note": "Site 2 (0x48cc8): bl WifiSaLoadManager::GetInstance replaced by `b +0x6c` (1b000014) landing on instruction boundary 0x48d34 (adrp x8 starting failure log + mov w21,wzr return-false), skipping 27 instructions of blocking WifiSaLoadManager::LoadWifiSa and second LoadSystemAbility retry."
+    }
+  ],
+  "device_validated": false
+}

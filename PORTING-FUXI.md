@@ -92,8 +92,8 @@ bluetooth_a-> sde8         bluetooth_b-> sde38
   NDK r28c 的 bionic `libc.so`/`libdl.so`/`libc++_shared.so`。其中 OHOS `libc++.so` 的 sha256 与 sheng
   `external/dependency-records/build-report.json` 里 `rom_cpp_sha256` **完全一致**（`e240c077…`），
   说明 donor 的 C++ 运行时与 sheng 构建时是同一份。
-- **13 条 GRL 重定位配方全部通过官方工具校验**：补齐 JSON 的 `name` 字段后，用
-  `tools/apply_guarded_elf_patch.py` 对 GRL 原库打补丁，`ok=13 fail=0`（每条都同时校验输入全文件 sha256、
+- **15 条 GRL 重定位配方（后续已补至 15 条，见第三轮结果）通过官方工具校验**：补齐 JSON 的 `name` 字段后，用
+  `tools/apply_guarded_elf_patch.py` 对 GRL 原库打补丁，`ok=15 fail=0`（每条都同时校验输入全文件 sha256、
   每段 before 字节、输出全文件 sha256）。剩余 4 条（`libaudio_policy_client`、`libdevicestatus_service`、
   `libmemmgrservice`、`libwifi_sdk`）仍未锚定。
 - **新增 `ohos-full-compat` workflow**：在 `ubuntu-24.04` 上补齐公开输入（SDK 6.0 native、上游
