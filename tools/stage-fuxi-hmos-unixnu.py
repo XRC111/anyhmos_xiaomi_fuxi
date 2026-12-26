@@ -232,7 +232,9 @@ def main():
     ap.add_argument('--serial')
     ap.add_argument('--donor-dir', type=Path, default=Path(r'D:\code\_anyhmos\hmos7\donor'))
     ap.add_argument('--graphics-tar', type=Path)
-    ap.add_argument('--gpu-fw-dir', type=Path)
+    ap.add_argument('--gpu-fw-dir', type=Path,
+                    default=Path(r'D:\code\fuxi-out\collect\fuxi-collect\firmware') if Path(r'D:\code\fuxi-out\collect\fuxi-collect\firmware').is_dir() else None,
+                    help='local directory of GPU firmware files (defaults to fuxi-collect firmware dir if present)')
     ap.add_argument('--apply', action='store_true')
     ap.add_argument('--format', action='store_true', help='format sda33 as ext4 (destroys whatever is currently on unixnu)')
     ap.add_argument('--reuse-ext4', action='store_true', help='keep existing ext4 on unixnu and update images/graphics')

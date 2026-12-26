@@ -260,6 +260,17 @@ jobs:
             --out out-stage1
       - name: run offline host-stager safety tests
         run: python3 tools/donor-adapt/test_stage_fuxi_unixnu.py
+      - name: qemu-user smoke test built AArch64 static binaries
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static
+          hp=$(find compat-build -name 'fuxi-hmos-probe' -print -quit)
+          out=$(qemu-aarch64-static "$hp" --sha-selftest | tr -d '\r\n ')
+          echo "sha-selftest -> $out"
+          [ "$out" = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" ]
+          qemu-aarch64-static "$hp" --fork-selftest
+          qemu-aarch64-static "$hp" --fork-selftest >/dev/null
+          echo "FUXI_HMOS_PROBE_QEMU_SMOKE_OK"
       - name: upload stage-1 bundles
         uses: actions/upload-artifact@v4
         with:

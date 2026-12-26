@@ -19,8 +19,8 @@
     },
     {
       "path": ".github/workflows/ohos-full-compat.yml",
-      "bytes": 12528,
-      "sha256": "67838b8f3d0ab73aebaedec58f764a4c4cd6a06a9a21a1e093436e1977e7728b"
+      "bytes": 13153,
+      "sha256": "3ecee6cc31bf5774be632e05cb346b2571641617d2aed6ee94e414ab4ec7c829"
     },
     {
       "path": ".gitignore",
@@ -429,8 +429,8 @@
     },
     {
       "path": "compat/bootstrap/hmos_probe_v121.c",
-      "bytes": 84856,
-      "sha256": "87f7314e616dd857cbca5cae7f9cad4cd3bbfbb9686e4750c4ca586ae6ef85d0"
+      "bytes": 85644,
+      "sha256": "6fb5bf918d96885246f51365ff366f4373a91ea89f0b10fafa0a8d015f6d7ef2"
     },
     {
       "path": "compat/bootstrap/init_entry.c",
@@ -2489,8 +2489,8 @@
     },
     {
       "path": "tools/stage-fuxi-hmos-unixnu.py",
-      "bytes": 13032,
-      "sha256": "89b5ab754f8f286ae8a9c5d6bffe0abcc3af61a2dc15f43dd450a338d218699f"
+      "bytes": 13312,
+      "sha256": "54da7503734bc1918d2f580ea8e6d18f296c104fbc1822542da2fb41041b5420"
     },
     {
       "path": "tools/update_promax_ramdisk_package.py",

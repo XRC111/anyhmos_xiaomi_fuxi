@@ -848,6 +848,16 @@ static int fuxi_stage_runtime(void) {
     if(mount("/hmos-root/compat","/compat",NULL,MS_BIND,0)<0&&errno!=EBUSY)note("FUXI outer /compat bind failed: %s",strerror(errno));
     textfile("/hmos-root/system/etc/ld-musl-aarch64.path",
         "/compat/lib64:/system/lib64:/system/lib64/platformsdk:/system/lib64/chipset-sdk-sp:/system/lib64/chipset-sdk:/vendor/lib64:\n");
+    /* Populate outer rootfs /lib/firmware from unixnu's stock-gpu-firmware dir before chroot so
+     * kernel request_firmware() (resolved against init rootfs) can find Adreno 740 firmware. */
+    {DIR *fd=opendir("/stock-gpu-firmware");int nfw=0;if(fd){
+        makedir("/lib/firmware");
+        struct dirent *de;while((de=readdir(fd))!=NULL){
+            if(de->d_name[0]=='.')continue;
+            char sp[512],tp[512];snprintf(sp,sizeof(sp),"/stock-gpu-firmware/%.240s",de->d_name);snprintf(tp,sizeof(tp),"/lib/firmware/%.240s",de->d_name);
+            struct stat st;if(stat(sp,&st)!=0||!S_ISREG(st.st_mode))continue;
+            if(copy_ram_asset(sp,tp,0644)==0)nfw++;
+        }closedir(fd);note("FUXI staged %d firmware files from /stock-gpu-firmware into /lib/firmware",nfw);}}
     if(access("/hmos-root/compat/bin/init",X_OK)!=0){note("FUXI patched init missing at /hmos-root/compat/bin/init");return -1;}
     note("FUXI stage-1 runtime staged; /compat/bin/init ready for donor init handoff");
     return 0;
