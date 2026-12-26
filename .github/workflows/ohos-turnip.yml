@@ -120,7 +120,7 @@ jobs:
               if chosen is None:
                   hits = sorted(p.name for p in libdir.iterdir() if any(k in p.name for k in ('hilog', 'hitrace', 'beget', 'param')))
                   raise SystemExit(f'no lib found in SDK sysroot for {name}; candidates in sysroot libdir: {hits[:40]}')
-              pc = f'prefix={sysroot}\nlibdir={libdir}\nincludedir={sysroot}/usr/include\n\nName: {name}\nDescription: cross OHOS {name}\nVersion: 1.0\nLibs: {chosen}\nCflags: -I${{includedir}}\n'
+              pc = f'prefix={sysroot}\nlibdir={libdir}\n\nName: {name}\nDescription: cross OHOS {name}\nVersion: 1.0\nLibs: {chosen}\nCflags: -I{sysroot}/usr/include\n'
               (pcdir / (name + '.pc')).write_text(pc)
               print('wrote', name + '.pc', '->', chosen)
           PY
