@@ -2323,6 +2323,11 @@
       "sha256": "29ef143926a06f37dbe1ec2b6759a60509f6d45475938c907bb7aa17f1afdefa"
     },
     {
+      "path": "tools/android_boot_img.py",
+      "bytes": 13773,
+      "sha256": "58ef7554007490ca859295682305120289b43364027aea41723d85c3599c851a"
+    },
+    {
       "path": "tools/android_sparse.py",
       "bytes": 8721,
       "sha256": "e52a8b7b26d5ba086a26ae4228399be04be0b765aa68501f5718802015397626"
@@ -2394,8 +2399,8 @@
     },
     {
       "path": "tools/donor-adapt/build-grl-stage1.py",
-      "bytes": 11917,
-      "sha256": "0b5fd02d3dba4758aa47d78be907d7895716a95d1c71c0c9492c6f1d184a6300"
+      "bytes": 12197,
+      "sha256": "a8bda0b1994d38e36dc3776c572fad73fd889dcbdba16887b23def5ba503bd43"
     },
     {
       "path": "tools/donor-adapt/extra_manual_recipes.py",
@@ -2461,6 +2466,11 @@
       "path": "tools/refresh_manifest.py",
       "bytes": 2201,
       "sha256": "e5002a366434cbb0a5cc5df87b19195ba6bcf474da1c8de19c5a4461fda7beb0"
+    },
+    {
+      "path": "tools/repack-fuxi-stage1.py",
+      "bytes": 6884,
+      "sha256": "710947c6a6cf8af9654eb451ad30d724318af733c5272b8b4de46317d2b5f79f"
     },
     {
       "path": "tools/samgr_original_role.py",

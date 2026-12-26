@@ -229,10 +229,13 @@ exit 0
     # placeholder hcb: required by init_entry hardlink list, unused because fuxi loop runtime skips graphics_ram_root()
     (sc / 'hmos-hdf-graphics.hcb').write_bytes(b'\0\0\0\0')
     os.chmod(sc / 'hmos-hdf-graphics.hcb', 0o644)
-    # graphics and stock-gpu-firmware paths that init_entry symlinks: dirs in sheng-compat-v118 so /graphics resolves
-    # before fuxi_bind_store_dir rebinds them from ext4 unixnu.
-    (sc / 'graphics').mkdir(exist_ok=True)
-    (sc / 'stock-gpu-firmware').mkdir(exist_ok=True)
+    # init_entry.c hardlinks 9 entries from /sheng-compat-v118/ into / and fails closed unless all 9 exist.
+    # hmos-native-hilog is checked only via access() (flag file); init.android.original is the fallback
+    # stock Android init (replaced with real stock /init from init_boot.img by repack-fuxi-stage1.py on host).
+    (sc / 'hmos-native-hilog').write_bytes(b'')
+    os.chmod(sc / 'hmos-native-hilog', 0o644)
+    (sc / 'init.android.original').write_text('#!/busybox sh\nexit 0\n', encoding='utf-8')
+    os.chmod(sc / 'init.android.original', 0o755)
 
     report = {
         'device_boot_tested': False,
