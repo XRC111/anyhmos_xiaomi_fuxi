@@ -807,7 +807,6 @@ static int hmos_root(void) {
         }else if(ram_overlay(lower,target,parts[i])<0)return -1;
     }
 #else
-    const char *parts[]={"vendor","sys_prod","vendor_dlkm","preload"};
     for(unsigned i=0;i<sizeof(parts)/sizeof(parts[0]);i++){char lower[256],target[256];snprintf(lower,sizeof(lower),"/hmos/%s",parts[i]);snprintf(target,sizeof(target),"/hmos-root/%s",parts[i]);if(!strcmp(parts[i],"vendor")||!strcmp(parts[i],"vendor_dlkm")){
             if(mkdirs(target)<0||mount(lower,target,0,MS_BIND,0)<0||mount(0,target,0,MS_BIND|MS_REMOUNT|MS_RDONLY|MS_NOSUID,0)<0)return -1;
         }else if(ram_overlay(lower,target,parts[i])<0)return -1;}
