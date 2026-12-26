@@ -2394,8 +2394,8 @@
     },
     {
       "path": "tools/donor-adapt/build-grl-stage1.py",
-      "bytes": 11916,
-      "sha256": "f922386b987e0bb7845b7ead6770beb2d8ab9ea5b09d60fc7c90d14fe8e39e03"
+      "bytes": 11917,
+      "sha256": "0b5fd02d3dba4758aa47d78be907d7895716a95d1c71c0c9492c6f1d184a6300"
     },
     {
       "path": "tools/donor-adapt/extra_manual_recipes.py",

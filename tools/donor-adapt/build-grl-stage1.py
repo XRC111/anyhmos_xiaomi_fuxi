@@ -70,7 +70,7 @@ def main():
     for rf in recipe_files:
         spec = json.loads(rf.read_text(encoding='utf-8'))
         rel = spec['path'].lstrip('/')
-        src = args.recipe_input.resolve() / rel
+        src = args.recipe_inputs.resolve() / rel
         assert src.is_file(), f'recipe input missing: {src}'
         tmp_out = out / '_tmp_patch' / spec['name']
         tmp_out.parent.mkdir(parents=True, exist_ok=True)
