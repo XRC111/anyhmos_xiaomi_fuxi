@@ -205,7 +205,7 @@ static void persistent(void) {
     if(logfd>=0)return;
 #ifdef SHENG_FUXI_LOOP_ROOT
     if(fuxi_mount_store()<0)return;
-    if(mkdirs("/hmos-store/logs")<0)return;
+    if(makedir("/hmos-store/logs")<0)return;
     char id[128]="unknown";readfile("/proc/sys/kernel/random/boot_id",id,sizeof(id));id[strcspn(id,"\r\n")]=0;
     snprintf(logpath,sizeof(logpath),"/hmos-store/logs/probe-%s.log",id);
     logfd=open(logpath,O_CREAT|O_EXCL|O_WRONLY|O_CLOEXEC|O_DSYNC|O_NOFOLLOW,0600);
@@ -800,7 +800,7 @@ static int hmos_root(void) {
 #ifdef SHENG_FUXI_LOOP_ROOT
     for(unsigned i=0;i<sizeof(parts)/sizeof(parts[0]);i++){
         char lower[256],target[256];snprintf(lower,sizeof(lower),"/hmos/%s",parts[i]);snprintf(target,sizeof(target),"/hmos-root/%s",parts[i]);
-        int pi=loop_part_index(parts[i]);
+        int pi=logical_part_index(parts[i]);
         if(pi<0||!g_loop_dev[pi][0]){if(mkdirs(target)<0)return -1;note("HMOS skip unmounted layer %s",parts[i]);continue;}
         if(!strcmp(parts[i],"vendor")||!strcmp(parts[i],"vendor_dlkm")){
             if(mkdirs(target)<0||mount(lower,target,0,MS_BIND,0)<0||mount(0,target,0,MS_BIND|MS_REMOUNT|MS_RDONLY|MS_NOSUID,0)<0)return -1;

@@ -429,8 +429,8 @@
     },
     {
       "path": "compat/bootstrap/hmos_probe_v121.c",
-      "bytes": 80374,
-      "sha256": "34cbdb0741d65823236f1c5a71289120e8fd71c3e1f6213da4183f9117a76268"
+      "bytes": 80378,
+      "sha256": "7954879a6a05a8a82a4ea19b34d442e8deeeaa0da9691739c3c0b8b3dd6f9846"
     },
     {
       "path": "compat/bootstrap/init_entry.c",
@@ -2344,8 +2344,8 @@
     },
     {
       "path": "tools/build_full_matrix.py",
-      "bytes": 2698,
-      "sha256": "c97440b0ebbf22f16511c339f63b1ccfbc411e73550e4df6af9314cb4e732e9d"
+      "bytes": 2744,
+      "sha256": "85548ba2beb81d8008ff0a7a40c2537dfa51aa2ab95072c613ecd99bde68c47e"
     },
     {
       "path": "tools/build_ipc_gki.sh",

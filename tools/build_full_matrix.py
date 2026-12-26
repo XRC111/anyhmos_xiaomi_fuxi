@@ -64,3 +64,5 @@ report_path = ROOT / 'work' / 'full-build-report.json'
 report_path.parent.mkdir(parents=True, exist_ok=True)
 report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 print(f"SUMMARY: {report['passed']}/{len(selected)} passed, {report['failed']} failed -> {report_path}", flush=True)
+
+sys.exit(0 if report['failed'] == 0 else 1)
