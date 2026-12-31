@@ -1093,7 +1093,15 @@ static int trace_selftest(int seize,int stress) {
 }
 static void trace_handoff(int kind) {
     if(getpid()!=1)return;
+#ifdef SHENG_FUXI_LOOP_ROOT
+    /* fuxi Stage-1 bridge: the stock Xiaomi/Jianke 5.15.194 kernel has no sheng exports, so
+     * sheng_hmos_ipc.ko cannot serve OHOS binder here. Continue the first bring-up handoff
+     * anyway (OHOS binder IPC will be unavailable; recorded in the persistent log). */
+    if(kind!=0&&access("/sys/module/sheng_hmos_ipc",F_OK)<0)
+        note("FUXI stage-1: sheng_hmos_ipc module NOT loaded (no sheng kernel exports); continuing handoff WITHOUT OHOS binder IPC");
+#else
     if(kind!=0&&access("/sys/module/sheng_hmos_ipc",F_OK)<0){note("HMOS handoff rejected: load the verified IPC module first with ipc");return;}
+#endif
 #if SHENG_IPC_ONEWAY_PID
     if(kind!=0&&!ipc_pair_loaded){note("HMOS handoff rejected: verified retained-mode IPC pair is required; HOLD");return;}
 #endif
