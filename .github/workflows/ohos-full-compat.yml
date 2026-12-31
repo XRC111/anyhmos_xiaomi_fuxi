@@ -219,13 +219,22 @@ jobs:
         with:
           name: ohos-full-build
           path: compat-build
-      - name: download GKI IPC module artifact
-        uses: actions/download-artifact@v4
-        with:
-          run-id: '50511181779'
-          artifact-ids: '17319520651'
-          path: ipc-artifact
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: download GKI IPC module from private donor release
+        env:
+          DONOR_TOKEN: ${{ secrets.DONOR_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p deps/ipc-gki
+          # Original Actions artifact 17319520651 (run 50511181779) expired after 7 days; the same
+          # built module is archived in the private donor release.
+          curl -fsSL --retry 3 \
+            -H "Authorization: Bearer $DONOR_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -o deps/ipc-gki/sheng_hmos_ipc.ko \
+            "https://api.github.com/repos/XRC111/fuxi-donor-libs/releases/assets/978435578"
+          echo "96a6f6fa48c63579c98dcede9eae0562f5fda98dbf6d61fe1e2e128bdb22612a  deps/ipc-gki/sheng_hmos_ipc.ko" | sha256sum -c -
+          ls -la deps/ipc-gki
       - name: private GRL recipe inputs + static busybox
         env:
           DONOR_TOKEN: ${{ secrets.DONOR_TOKEN }}
@@ -252,8 +261,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          ko=$(find ipc-artifact -name 'sheng_hmos_ipc.ko' -print -quit)
-          [ -n "$ko" ] || { find ipc-artifact | head -30; exit 1; }
+          ko=deps/ipc-gki/sheng_hmos_ipc.ko
+          [ -s "$ko" ] || { ls -la deps/ipc-gki; exit 1; }
           python3 - <<'PY'
           import io, json, os, urllib.request, zipfile
 
