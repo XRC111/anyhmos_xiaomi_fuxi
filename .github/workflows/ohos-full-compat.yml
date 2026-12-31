@@ -219,6 +219,15 @@ jobs:
         with:
           name: ohos-full-build
           path: compat-build
+      - name: download Turnip Vulkan driver artifact (ohos-turnip run 52978913455)
+        id: turnip-dl
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          run-id: '52978913455'
+          artifact-ids: '18335133298'
+          path: turnip-artifact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: download GKI IPC module from private donor release
         env:
           DONOR_TOKEN: ${{ secrets.DONOR_TOKEN }}
@@ -257,45 +266,11 @@ jobs:
           dpkg -x deps/busybox.deb deps/busybox
           file deps/busybox/bin/busybox
       - name: build stage-1 graphics and ramdisk bundles
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           ko=deps/ipc-gki/sheng_hmos_ipc.ko
           [ -s "$ko" ] || { ls -la deps/ipc-gki; exit 1; }
-          python3 - <<'PY'
-          import io, json, os, urllib.request, zipfile
-
-          tok = os.environ.get('GH_TOKEN')
-          repo = os.environ.get('GITHUB_REPOSITORY', 'XRC111/anyhmos_xiaomi_fuxi')
-          hdr = {'Accept': 'application/vnd.github+json', 'User-Agent': 'dsh'}
-          if tok:
-              hdr['Authorization'] = 'Bearer ' + tok
-
-          class StripAuthRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, req, fp, code, msg, headers, newurl):
-                  r = super().redirect_request(req, fp, code, msg, headers, newurl)
-                  if r is not None and r.headers.get('Authorization'):
-                      del r.headers['Authorization']
-                  return r
-
-          opener = urllib.request.build_opener(StripAuthRedirect)
-          try:
-              r1 = urllib.request.Request(f'https://api.github.com/repos/{repo}/actions/workflows/ohos-turnip.yml/runs?status=success&per_page=5', headers=hdr)
-              runs = json.loads(opener.open(r1, timeout=30).read()).get('workflow_runs') or []
-              if not runs:
-                  raise SystemExit('no successful ohos-turnip run found yet')
-              run_id = runs[0]['id']
-              r2 = urllib.request.Request(f'https://api.github.com/repos/{repo}/actions/runs/{run_id}/artifacts', headers=hdr)
-              arts = json.loads(opener.open(r2, timeout=30).read()).get('artifacts') or []
-              art = next(a for a in arts if a['name'] == 'ohos-turnip-lib' and not a.get('expired'))
-              data = opener.open(art['archive_download_url'], timeout=180).read()
-              with zipfile.ZipFile(io.BytesIO(data)) as z:
-                  z.extractall('turnip-artifact')
-              print('turnip artifact', art['id'], 'from run', run_id, 'files:', os.listdir('turnip-artifact'))
-          except Exception as e:
-              print('WARNING: could not fetch turnip artifact, bundling without Turnip:', e)
-          PY
+          echo "turnip-artifact contents:"; find turnip-artifact -maxdepth 2 -type f -exec ls -la {} \; 2>/dev/null || echo "(empty - bundling without Turnip)"
           python3 tools/donor-adapt/build-grl-stage1.py \
             --recipe-inputs deps/recipe-inputs \
             --compat-build compat-build \

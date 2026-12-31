@@ -19,8 +19,8 @@
     },
     {
       "path": ".github/workflows/ohos-full-compat.yml",
-      "bytes": 16227,
-      "sha256": "5165e30d2cc67be054af8d1989843c29aaa2155b4906295956c9206647dde7d2"
+      "bytes": 14690,
+      "sha256": "80b25bb17f516e7edd2366bfe52ad2e14978e51960defe2fad5f2304bfae4ade"
     },
     {
       "path": ".github/workflows/ohos-turnip.yml",
