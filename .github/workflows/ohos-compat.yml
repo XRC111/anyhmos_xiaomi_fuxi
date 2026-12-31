@@ -11,7 +11,7 @@ on:
     inputs:
       targets:
         description: "build_current.py targets (space separated; empty = list only)"
-        default: "bootstrap bootstrap-fuxi touch-fuxi init-entry display-wake touch-launcher audio-vdi audio-loader audio-manager audio-hdi audio-launcher pd-mapper wifi-category wifi-contract storage-launcher storage-no-tee native_render_launcher native_brightness_launcher native_bundle_cli boot-launcher bluetooth-vendor"
+        default: "bootstrap bootstrap-fuxi touch-fuxi turnip-probe init-entry display-wake touch-launcher audio-vdi audio-loader audio-manager audio-hdi audio-launcher pd-mapper wifi-category wifi-contract storage-launcher storage-no-tee native_render_launcher native_brightness_launcher native_bundle_cli boot-launcher bluetooth-vendor"
         type: string
 
 permissions:

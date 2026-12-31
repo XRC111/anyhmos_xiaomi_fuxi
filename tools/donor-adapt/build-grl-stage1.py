@@ -51,6 +51,8 @@ def main():
     ap.add_argument('--compat-build', type=Path, required=True)
     ap.add_argument('--busybox', type=Path, required=True)
     ap.add_argument('--ipc-ko', type=Path, required=True)
+    ap.add_argument('--turnip-dir', type=Path, default=None,
+                    help='optional directory (searched recursively) with libvulkan_freedreno.so and fuxi-turnip.json')
     ap.add_argument('--out', type=Path, required=True)
     args = ap.parse_args()
 
@@ -177,6 +179,35 @@ def main():
             f'  echo "COMPAT_SHA_MISMATCH {name}"; skipped=$((skipped+1))',
             'fi',
         ]
+    # Optional Turnip Vulkan driver (libvulkan_freedreno.so + ICD json) staged into /compat.
+    turnip_files = []
+    if args.turnip_dir:
+        tdir = args.turnip_dir.resolve()
+        tso = next(tdir.rglob('libvulkan_freedreno.so'), None)
+        tjson = next(tdir.rglob('fuxi-turnip.json'), None)
+        if tso is not None and tjson is not None:
+            tdst = graphics / 'turnip'
+            tdst.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(tso, tdst / 'libvulkan_freedreno.so')
+            shutil.copyfile(tjson, tdst / 'fuxi-turnip.json')
+            os.chmod(tdst / 'libvulkan_freedreno.so', 0o644)
+            os.chmod(tdst / 'fuxi-turnip.json', 0o644)
+            turnip_files.append(('turnip/libvulkan_freedreno.so', 'compat/lib64/libvulkan_freedreno.so', '0644'))
+            turnip_files.append(('turnip/fuxi-turnip.json', 'compat/etc/vulkan/icd.d/fuxi-turnip.json', '0644'))
+            print('Turnip Vulkan driver staged into graphics/turnip/')
+        else:
+            print('WARNING: --turnip-dir given but libvulkan_freedreno.so / fuxi-turnip.json not both found')
+
+    if turnip_files:
+        cb_lines.append('$B mkdir -p $R/compat/etc/vulkan/icd.d')
+        for rel_src, rel_dst, mode in turnip_files:
+            src = f'$G/{rel_src}'
+            dst = f'$R/{rel_dst}'
+            cb_lines += [
+                f'if echo "{sha256(graphics / rel_src)}  {src}" | $B sha256sum -c - >/dev/null 2>&1; then',
+                f'  $B cp {src} "{dst}.new" && $B chmod {mode} "{dst}.new" && $B mv "{dst}.new" "{dst}" && echo "TURNIP_STAGED {dst}" || echo "TURNIP_STAGE_FAIL {dst}"',
+                f'else echo "TURNIP_SHA_MISMATCH {src}"; fi',
+            ]
     cb_lines += [
         'echo "STAGE_COMPAT_BINARIES_DONE staged=$staged skipped=$skipped"',
         'exit 0',
@@ -212,6 +243,12 @@ if [ -x /hmos-root/compat/bin/fuxi-evdev-bridge ]; then
   )
   echo "FUXI_EXTRA_TOUCH_STARTED"
 fi
+if [ -x /hmos-root/compat/bin/fuxi-turnip-probe ] && [ -f /hmos-root/compat/lib64/libvulkan_freedreno.so ]; then
+  (
+    $B setsid /hmos-root/compat/bin/fuxi-turnip-probe /hmos-root/compat/lib64/libvulkan_freedreno.so </dev/null >/hmos-root/data/local/tmp/fuxi-turnip-probe.log 2>&1 &
+  )
+  echo "FUXI_EXTRA_TURNIP_PROBE_STARTED"
+fi
 exit 0
 '''
     (graphics / 'fuxi-extra.sh').write_text(extra, encoding='utf-8', newline='\n')
@@ -222,6 +259,8 @@ exit 0
         manifest_lines.append(f"{rec['sha256']}  donor-patched/{rec['name']}")
     for rec in compat_records:
         manifest_lines.append(f"{rec['sha256']}  compat-built/{rec['name']}")
+    for rel_src, _rel_dst, _mode in turnip_files:
+        manifest_lines.append(f"{sha256(graphics / rel_src)}  {rel_src}")
     for shf in sorted(graphics.glob('*.sh')):
         manifest_lines.append(f"{sha256(shf)}  {shf.name}")
     (graphics / 'MANIFEST.sha256').write_text('\n'.join(manifest_lines) + '\n', encoding='utf-8', newline='\n')
@@ -267,6 +306,7 @@ exit 0
         'recipes_verified_with_apply_guarded_elf_patch': True,
         'patched': patched_records,
         'compat_binaries': len(compat_records),
+        'turnip_included': bool(turnip_files),
         'unresolved_recipes_not_patched': [
             'system/lib64/libdevicestatus_service.z.so',
             'system/lib64/libmemmgrservice.z.so',

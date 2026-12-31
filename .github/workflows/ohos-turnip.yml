@@ -225,6 +225,10 @@ jobs:
               print('TURNIP_ELF', json.dumps(out))
           else:
               print('libvulkan_freedreno.so not produced (check meson/ninja logs)')
+          if out['exists']:
+              icd = {'file_format_version': '1.0.0', 'ICD': {'library_path': '/compat/lib64/libvulkan_freedreno.so', 'api_version': '1.3.0'}}
+              Path('fuxi-turnip.json').write_text(json.dumps(icd, indent=2) + '\n')
+              print('wrote fuxi-turnip.json')
           Path('turnip-report.json').write_text(json.dumps(out, indent=2) + '\n')
           PY
         env:
@@ -237,6 +241,7 @@ jobs:
           name: ohos-turnip-lib
           path: |
             libvulkan_freedreno.so
+            fuxi-turnip.json
             turnip-report.json
             cross-ohos.ini
             mesa-build/meson-logs/meson-log.txt

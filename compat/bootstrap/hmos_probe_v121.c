@@ -859,6 +859,18 @@ static int fuxi_stage_runtime(void) {
             if(copy_ram_asset(sp,tp,0644)==0)nfw++;
         }closedir(fd);note("FUXI staged %d firmware files from /stock-gpu-firmware into /lib/firmware",nfw);}}
     if(access("/hmos-root/compat/bin/init",X_OK)!=0){note("FUXI patched init missing at /hmos-root/compat/bin/init");return -1;}
+    /* Expose KGSL (Adreno) and DRM display nodes inside chroot when their kernel drivers are present. */
+    {static const struct {const char *sys,*dst;} dn[]={
+        {"/sys/class/misc/kgsl-3d0/dev","/hmos-root/dev/kgsl-3d0"},
+        {"/sys/class/drm/card0/dev","/hmos-root/dev/dri/card0"},
+        {"/sys/class/drm/renderD128/dev","/hmos-root/dev/dri/renderD128"}};
+     for(unsigned i=0;i<sizeof(dn)/sizeof(dn[0]);i++){
+        char buf[64];if(readfile(dn[i].sys,buf,sizeof(buf))<0)continue;
+        unsigned maj=0,min=0;if(sscanf(buf,"%u:%u",&maj,&min)!=2)continue;
+        char par[128];snprintf(par,sizeof(par),"%s",dn[i].dst);char *sl=strrchr(par,'/');if(sl){*sl=0;mkdirs(par);}
+        if(mknod(dn[i].dst,S_IFCHR|0666,makedev(maj,min))<0&&errno!=EEXIST){note("FUXI mknod %s failed: %s",dn[i].dst,strerror(errno));continue;}
+        chmod(dn[i].dst,0666);note("FUXI device node %s (%u:%u) ready",dn[i].dst,maj,min);
+     }}
     note("FUXI stage-1 runtime staged; /compat/bin/init ready for donor init handoff");
     return 0;
 }
@@ -1119,6 +1131,7 @@ static void trace_handoff(int kind) {
 #ifdef SHENG_FUXI_LOOP_ROOT
     setenv("PATH","/system/bin:/compat/bin:/vendor/bin",1);
     setenv("LD_LIBRARY_PATH","/compat/lib64:/system/lib64:/system/lib64/platformsdk:/system/lib64/chipset-sdk-sp:/system/lib64/chipset-sdk:/vendor/lib64",1);
+    setenv("VK_ICD_FILENAMES","/compat/etc/vulkan/icd.d/fuxi-turnip.json",1);
 #endif
                 if(kind==1){char *args[]={"/system/lib/ld-musl-aarch64.so.1","--list","/system/bin/init",NULL};execv(args[0],args);}
                 else {char *args[]={"/compat/bin/init","--second-stage",NULL};execv(args[0],args);}

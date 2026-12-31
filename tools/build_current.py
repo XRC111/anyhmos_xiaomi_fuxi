@@ -70,6 +70,9 @@ def commands(out, default_display_route=0):
     # Built static with the OHOS SDK musl toolchain so it runs both in chroot and from root adb.
     result['touch-fuxi']=[str(SDK/'llvm/bin/clang'),'--target=aarch64-linux-ohos','-O2','-Wall','-Wextra','-Werror',
         '-static',str(ROOT/'compat/touch/evdev_bridge.c'),'-o',str(out/'fuxi-evdev-bridge')]
+    # Vulkan ICD smoke probe: dlopens libvulkan_freedreno.so, creates instance, lists GPUs (kgsl).
+    result['turnip-probe']=[str(SDK/'llvm/bin/clang'),'--target=aarch64-linux-ohos','-O2','-Wall','-Wextra','-Werror',
+        '-static',str(ROOT/'compat/gpu/turnip_probe.c'),'-o',str(out/'fuxi-turnip-probe')]
     display_inc = [ROOT/'compat/display',ROOT/'compat/display/include/vdi-only',
         ROOT/'compat/display/include',ROOT/'compat/display/include/display/buffer',
         UPSTREAM/'drivers_hdf_core/interfaces/inner_api/hdi/base',

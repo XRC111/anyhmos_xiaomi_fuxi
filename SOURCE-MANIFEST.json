@@ -14,18 +14,18 @@
     },
     {
       "path": ".github/workflows/ohos-compat.yml",
-      "bytes": 5163,
-      "sha256": "3affa192eeebae7ebd7eb0de25b726f6e86d7fbf2a7dc61e503e66ca5df7c4aa"
+      "bytes": 5176,
+      "sha256": "8cd80d0ebf32015ab6da112df62671b56cdd808f2caec516a0684104f54ace4a"
     },
     {
       "path": ".github/workflows/ohos-full-compat.yml",
-      "bytes": 13571,
-      "sha256": "7545791206a63e141240e80af859c4508bde592b60de69f60ed9bf75530f7ebe"
+      "bytes": 15659,
+      "sha256": "e654555dda7d7a5f1c5f95241d482de8460d7a1b0c1b225b229198d9891d3c50"
     },
     {
       "path": ".github/workflows/ohos-turnip.yml",
-      "bytes": 11142,
-      "sha256": "f347e9ea2e2598d84887a819e9af90fd2805b1d0598363e1ee756e25b3371870"
+      "bytes": 11471,
+      "sha256": "7c7e51442710cc6ad2c6897b51bbe3dd442d5f65ecee598489002c118b1744d7"
     },
     {
       "path": ".gitignore",
@@ -434,8 +434,8 @@
     },
     {
       "path": "compat/bootstrap/hmos_probe_v121.c",
-      "bytes": 85644,
-      "sha256": "6fb5bf918d96885246f51365ff366f4373a91ea89f0b10fafa0a8d015f6d7ef2"
+      "bytes": 86656,
+      "sha256": "092d3d3f28cb16f9fab8011ee810c8b883c446598c3ef960119786529bdf13b8"
     },
     {
       "path": "compat/bootstrap/init_entry.c",
@@ -606,6 +606,11 @@
       "path": "compat/framework/memmgr/memavailable.S",
       "bytes": 2350,
       "sha256": "bcd2e9560453dfdcdb8051e9e81333f6d52b67ba9fd2f45155c8088b5502d5f7"
+    },
+    {
+      "path": "compat/gpu/turnip_probe.c",
+      "bytes": 4392,
+      "sha256": "47c61ad5fa5d49fde18d554f07ff200973bf53df337217cd4a199338df99efaa"
     },
     {
       "path": "compat/graphics/apply_mesa.py",
@@ -2359,8 +2364,8 @@
     },
     {
       "path": "tools/build_current.py",
-      "bytes": 17756,
-      "sha256": "f32a0cb6aba300baf4d12c548af923dbe90b501b4443c87c1e7905d8c7d59ab2"
+      "bytes": 18065,
+      "sha256": "afa9809a29cb7f6d9c5753d6044e7fc4fb5481f3a1418623589c1536042a0b4f"
     },
     {
       "path": "tools/build_display_drm.py",
@@ -2409,8 +2414,8 @@
     },
     {
       "path": "tools/donor-adapt/build-grl-stage1.py",
-      "bytes": 13350,
-      "sha256": "e0b029334ec308e14497f3223b659ce6e518367a9b0080ba07222ab723e2df70"
+      "bytes": 15731,
+      "sha256": "c4a40ba68b7a9c4ee8d2236530d060ce872c5fd140ef09e6d5637344b7496311"
     },
     {
       "path": "tools/donor-adapt/extra_manual_recipes.py",
