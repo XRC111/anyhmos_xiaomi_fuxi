@@ -434,8 +434,8 @@
     },
     {
       "path": "compat/bootstrap/hmos_probe_v121.c",
-      "bytes": 87165,
-      "sha256": "90da66c2dba897261d74514aa86d04e3e50bdca1b87e7c3c8d9ae79d7ffc41e0"
+      "bytes": 87271,
+      "sha256": "db0db9b3fa61723be6b430182f2d532e3918d10ef16d35803f3e91c826c4ccad"
     },
     {
       "path": "compat/bootstrap/init_entry.c",
@@ -1699,8 +1699,8 @@
     },
     {
       "path": "PORTING-FUXI.md",
-      "bytes": 12133,
-      "sha256": "7a68d22a63273693b15dcf3015f729b0844014ed45cee32fce74f36b7963cfef"
+      "bytes": 13639,
+      "sha256": "013cb76b8b5fe1b215e5ed3300c121cf0c82a5bd8e3245eae26454defeabfaf0"
     },
     {
       "path": "README.en.md",
@@ -1969,8 +1969,8 @@
     },
     {
       "path": "runtime/compat/graphics/init-data-fuxi.sh",
-      "bytes": 1882,
-      "sha256": "96f71e9643e055858f2966ec925ac14351bcfe56e3bacdcf127fc7b650dafa6f"
+      "bytes": 1873,
+      "sha256": "a926ca66f40eb97851d8c85b13042fc8962a5da08081506c31f63f83c0fc1f47"
     },
     {
       "path": "runtime/compat/graphics/init-desktop-services.cfg",

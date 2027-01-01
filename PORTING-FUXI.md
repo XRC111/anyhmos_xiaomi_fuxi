@@ -146,3 +146,12 @@ bluetooth_a-> sde8         bluetooth_b-> sde38
    CRC/CFI 不兼容时再针对实际内核源码重编 `.ko`。
 5. `init_boot`（最小 `init`）+ `vendor_boot`（含 `/sheng-compat-v118/`、`graphics/`、donor 补丁库、`hmos-ipc.ko`）打包，
    先用 `fastboot boot` 内存启动验证，不刷 boot 分区。
+### 专用 `hmos` GPT 分区存储（`sda34`，替代原先占用 `unixnu`/`sda33`）
+
+- 原因：32 GiB 的 `sda33`（`unixnu`）已用于 iOS `SHNGROOT` 根盘与持久 Data 存储，不能格式化占用；而 Android `userdata`（`sda32`）底层是 TEE 托管密钥的 dm-crypt（`wrappedkey_v0`），只能在已解密的 TWRP 中离线缩容，不能在普通引导内存盘里直接对块设备缩。
+- 在 TWRP（已自动解开 dm-crypt）中卸载 `/sdcard` 与 `/data`，用 `resize.f2fs -s -t <target>` 将 `userdata` f2fs 从 `50,350,784` 个 4K 块安全缩到 **`46,156,480`** 个 4K 块（缩后 `fsck.f2fs -a` 报 `No error was reported`，有效块数不变）。
+- GPT 修改（主/备表同步、CRC32 重算并回读逐字节校验）：
+  - `userdata`（#32）：起始 `3110976` 不变，`last_lba` 改为 `49267455`（GUID 与属性不变），大小 176.1 GiB；
+  - `unixnu`（#33）：完全不变（`53461760..61850367`，32 GiB 留给 iOS）；
+  - 新建 **`hmos`（#34）**：`49267456..53461759`（正好 **16.000 GiB**），Linux 类型 GUID，`mkfs.ext4` 格式化。
+- Stage-1 代码变更（仅 `SHENG_FUXI_LOOP_ROOT`）：`fuxi_mount_store()` 改挂 `/dev/block/by-name/hmos`；`init-data-fuxi.sh` 的 backing 分区检查与 `userdata` 设备软链接也同步指向 `hmos`。TWRP 里把 `donor` 的 `system.img`/`vendor.img`/`sys_prod.img` 推到该分区 `/images/`（逐个设备端 SHA-256 校验），`graphics/` 来自 `15602a0` 之后新构建的 CI 产物。

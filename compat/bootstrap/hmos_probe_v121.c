@@ -177,20 +177,21 @@ static void discover(void) {
     }closedir(d);
 }
 #ifdef SHENG_FUXI_LOOP_ROOT
-/* fuxi loop-root mode: the 32 GiB GPT partition named "unixnu" (sda33 on this unit) is the ONLY
+/* fuxi loop-root mode: the dedicated 16 GiB GPT partition named "hmos" (sda34 on this unit,
+ * carved from the tail of userdata while leaving "unixnu" free for iOS root) is the ONLY
  * block storage this bootstrap mounts. Android's super (logical partitions) and userdata are
- * never touched: donor EROFS .img files on unixnu's ext4 filesystem are loop-mounted read-only
- * into /hmos/<part>, and HarmonyOS /data is a directory on unixnu bind-mounted to /hmos-root/data.
- * unixnu must already be formatted ext4 (never auto-formatted here). */
+ * never touched: donor EROFS .img files on the hmos partition's ext4 filesystem are loop-mounted
+ * read-only into /hmos/<part>, and HarmonyOS /data is a directory on hmos bind-mounted to
+ * /hmos-root/data. The hmos partition must already be formatted ext4 (never auto-formatted here). */
 static int fuxi_mount_store(void) {
     struct statfs fs;
     makedir("/hmos-store");
-    if(mount("/dev/block/by-name/unixnu","/hmos-store","ext4",MS_NOSUID|MS_NODEV|MS_NOATIME,"")==0){
+    if(mount("/dev/block/by-name/hmos","/hmos-store","ext4",MS_NOSUID|MS_NODEV|MS_NOATIME,"")==0){
         if(statfs("/hmos-store",&fs)==0&&(unsigned long)fs.f_type==0xef53UL){
-            note("FUXI store mounted /dev/block/by-name/unixnu -> /hmos-store (ext4)");
+            note("FUXI store mounted /dev/block/by-name/hmos -> /hmos-store (ext4)");
             return 0;
         }
-        note("FUXI unixnu is not ext4 (statfs type %lx); refusing", (unsigned long)fs.f_type);
+        note("FUXI hmos store is not ext4 (statfs type %lx); refusing", (unsigned long)fs.f_type);
         umount2("/hmos-store",MNT_DETACH);
         return -1;
     }
@@ -401,7 +402,7 @@ static int loop_attach_mount(const char *part) {
     int ok=(ioctl(lfd,LOOP_SET_FD,bfd)==0);
     struct fuxi_loop_info64 li;bzero(&li,sizeof(li));
     li.lo_flags=1; /* LO_FLAGS_READ_ONLY */
-    snprintf(li.lo_file_name,sizeof(li.lo_file_name),"unixnu/%s.img",part);
+    snprintf(li.lo_file_name,sizeof(li.lo_file_name),"hmos/%s.img",part);
     if(ok&&ioctl(lfd,LOOP_SET_STATUS64,&li)<0)note("FUXI LOOP_SET_STATUS64 %s failed: %s",part,strerror(errno));
     close(bfd);close(lfd);
     if(!ok){note("FUXI LOOP_SET_FD %s failed: %s",part,strerror(errno));return -1;}
