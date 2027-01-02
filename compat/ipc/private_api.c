@@ -156,11 +156,51 @@ int ace5_private_api_init(void)
     return 0;
 }
 
+/* __nocfi call wrappers for raw kallsyms addresses (see private_api.h). */
+int __nocfi ace5_call___list_lru_init(struct list_lru *lru, bool memcg_aware,
+	struct lock_class_key *key, struct shrinker *shrinker)
+{ return ace5_api___list_lru_init(lru, memcg_aware, key, shrinker); }
+int __nocfi ace5_call_close_fd_get_file(unsigned int fd, struct file **res)
+{ return ace5_api_close_fd_get_file(fd, res); }
+bool __nocfi ace5_call_has_capability_noaudit(struct task_struct *t, int cap)
+{ return ace5_api_has_capability_noaudit(t, cap); }
+bool __nocfi ace5_call_list_lru_add(struct list_lru *lru, struct list_head *item)
+{ return ace5_api_list_lru_add(lru, item); }
+bool __nocfi ace5_call_list_lru_del(struct list_lru *lru, struct list_head *item)
+{ return ace5_api_list_lru_del(lru, item); }
+void __nocfi ace5_call_list_lru_destroy(struct list_lru *lru)
+{ ace5_api_list_lru_destroy(lru); }
+void __nocfi ace5_call_list_lru_isolate(struct list_lru_one *list, struct list_head *item)
+{ ace5_api_list_lru_isolate(list, item); }
+void __nocfi ace5_call_mmput_async(struct mm_struct *mm)
+{ ace5_api_mmput_async(mm); }
+int __nocfi ace5_call_security_binder_set_context_mgr(const struct cred *mgr)
+{ return ace5_api_security_binder_set_context_mgr(mgr); }
+int __nocfi ace5_call_security_binder_transaction(const struct cred *from, const struct cred *to)
+{ return ace5_api_security_binder_transaction(from, to); }
+int __nocfi ace5_call_security_binder_transfer_binder(const struct cred *from, const struct cred *to)
+{ return ace5_api_security_binder_transfer_binder(from, to); }
+int __nocfi ace5_call_security_binder_transfer_file(const struct cred *from, const struct cred *to,
+	struct file *file)
+{ return ace5_api_security_binder_transfer_file(from, to, file); }
+void __nocfi ace5_call_security_cred_getsecid(const struct cred *c, u32 *secid)
+{ ace5_api_security_cred_getsecid(c, secid); }
+void __nocfi ace5_call_security_release_secctx(char *secdata, u32 seclen)
+{ ace5_api_security_release_secctx(secdata, seclen); }
+int __nocfi ace5_call_security_secid_to_secctx(u32 secid, char **secdata, u32 *seclen)
+{ return ace5_api_security_secid_to_secctx(secid, secdata, seclen); }
+int __nocfi ace5_call_task_work_add(struct task_struct *task, struct callback_head *twork,
+	enum task_work_notify_mode mode)
+{ return ace5_api_task_work_add(task, twork, mode); }
+void __nocfi ace5_call_zap_page_range(struct vm_area_struct *vma, unsigned long address,
+	unsigned long size)
+{ ace5_api_zap_page_range(vma, address, size); }
+
 /* Header inline helpers call these names before the alias macros apply. */
-void __wake_up_pollfree(struct wait_queue_head *head)
+void __nocfi __wake_up_pollfree(struct wait_queue_head *head)
 { ace5_api___wake_up_pollfree(head); }
-unsigned long list_lru_count_node(struct list_lru *lru, int nid)
+unsigned long __nocfi list_lru_count_node(struct list_lru *lru, int nid)
 { return ace5_api_list_lru_count_node(lru, nid); }
-unsigned long list_lru_walk_node(struct list_lru *lru, int nid,
+unsigned long __nocfi list_lru_walk_node(struct list_lru *lru, int nid,
     list_lru_walk_cb isolate, void *arg, unsigned long *nr)
 { return ace5_api_list_lru_walk_node(lru, nid, isolate, arg, nr); }

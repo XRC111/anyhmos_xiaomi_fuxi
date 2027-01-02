@@ -704,13 +704,13 @@
     },
     {
       "path": "compat/ipc/private_api.c",
-      "bytes": 11366,
-      "sha256": "aacea31c4af9806d82870e28acb292c11046f148c7627788ee561ee4c993a112"
+      "bytes": 13894,
+      "sha256": "372036b2410ef9c8ce683ab2749e28346a424e776e8703846620efc51d7befda"
     },
     {
       "path": "compat/ipc/private_api.h",
-      "bytes": 3166,
-      "sha256": "1acfd6090fe2d6b9781db299f6d02921995c54c9112be76f40a4c61185dbfb75"
+      "bytes": 4993,
+      "sha256": "f16523a08fa8a112a843f29db1d3f998582a3bd3fbd254b5d28fc93d5ae3ff65"
     },
     {
       "path": "compat/ipc/sheng_hmos_api_v1.h",
