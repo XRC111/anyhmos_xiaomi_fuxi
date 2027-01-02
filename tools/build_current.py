@@ -245,8 +245,8 @@ def commands(out, default_display_route=0):
     add('screenlock','native_screenlock_request',
         ['compat/services/native_screenlock_request.cpp'],
         ['-pthread','-ldl','-Wl,--allow-shlib-undefined'],
-        [str(LINK/'libscreenlock_client.z.so'),str(LINK/'libipc_single.z.so'),
-         *cpp_runtime,'-pthread','-ldl'],
+        [str(LINK/n) for n in ('libscreenlock_client.z.so','libipc_single.z.so',
+         'libipc_common.z.so','libutils.z.so')]+[*cpp_runtime,'-pthread','-ldl'],
         [ROOT/'compat/screenlock/include']+shared_inc,True)
     return result
 
