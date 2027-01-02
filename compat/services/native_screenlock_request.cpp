@@ -35,8 +35,17 @@ static sptr<IRemoteObject> makeOriginalRemote()
     void* originalRequest=dlsym(lib,"_ZN4OHOS13IPCObjectStub15OnRemoteRequestEjRNS_13MessageParcelES2_RNS_13MessageOptionE");
     auto* send=reinterpret_cast<const uint32_t*>(dlsym(lib,
         "_ZN4OHOS13IPCObjectStub16SendRequestInnerEjRNS_13MessageParcelES2_RNS_13MessageOptionE"));
-    // Pinned donor dispatch: ldr x8,[x8,#200], immediately before blr x8.
-    if(!ctor||!originalRequest||!send||send[0x98/4]!=0xf9406508||send[0x9c/4]!=0xd63f0100){
+    // Pinned donor dispatch: ldr x8,[x8,#200] immediately before blr x8.
+    // The instruction pair sits at +0x98 in the newer donor libipc_single and
+    // at +0x9c in our GRL-AL10D 7.0.0.111 library (which has one extra
+    // ldr x8,[x23] before it); accept the pair anywhere in the function head.
+    bool dispatchFound=false;
+    if(send){
+        for(int i=0;i<64-1;++i){
+            if(send[i]==0xf9406508&&send[i+1]==0xd63f0100){dispatchFound=true;break;}
+        }
+    }
+    if(!ctor||!originalRequest||!send||!dispatchFound){
         std::puts("SCREENLOCK_DONOR_ABI_GUARD_FAILED");return nullptr;
     }
     // Opaque storage deliberately exceeds the inspected complete constructor's

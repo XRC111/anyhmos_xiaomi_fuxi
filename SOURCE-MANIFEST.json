@@ -924,8 +924,8 @@
     },
     {
       "path": "compat/services/native_screenlock_request.cpp",
-      "bytes": 6552,
-      "sha256": "0d893b1eef5dbda8d18d0d877155e1363059aad5b72372f441dc8ac6519e8b43"
+      "bytes": 6924,
+      "sha256": "15d9f74b3a531fb1a6cc1155ea8cfd88df13e21ef03070726e19f2a699d0b748"
     },
     {
       "path": "compat/services/sheng_display_scanout.cpp",
