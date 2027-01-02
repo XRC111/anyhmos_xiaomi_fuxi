@@ -98,6 +98,11 @@ def main():
                 by_name[p.name] = p
     compat_records = []
     for name, p in sorted(by_name.items()):
+        # The compat build's `init` is the init_boot entry stub (init_entry.c); /compat/bin/init
+        # must be the patched HarmonyOS donor init staged by apply-grl-recipes.sh. Staging the
+        # stub here would overwrite it and make PID 1 print SHENG_VENDOR_ENTRY_V118_FAILED.
+        if name == 'init':
+            continue
         dst = compat_built_dir / name
         shutil.copyfile(p, dst)
         is_shared = '.so' in name

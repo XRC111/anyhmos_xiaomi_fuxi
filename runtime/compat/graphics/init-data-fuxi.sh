@@ -12,12 +12,14 @@ $B test -b "$U"
 real=$($B readlink -f "$U")
 name=${real##*/}
 $B grep -qx PARTNAME=hmos "/sys/class/block/$name/uevent" || fail 'partition is not named hmos'
-identity=$($B blkid "$U") || fail 'hmos has no filesystem; format hmos as ext4 once'
-echo "$identity" | $B grep -Eq '(^|[[:space:]])TYPE="ext4"([[:space:]]|$)' || fail 'hmos must be ext4'
-$B mountpoint -q "$STORE" || fail '/hmos-store is not mounted'
+# The static Stage-1 busybox has no blkid/mountpoint applets: check the ext4 superblock magic
+# (0xEF53 at byte offset 1080) and the probe's /proc/mounts entry instead.
+magic=$($B hexdump -v -s 1080 -n 2 -e '1/1 "%02x"' "$U" 2>/dev/null)
+[ "$magic" = "53ef" ] || fail 'hmos must be ext4'
+$B grep -q ' /hmos-store ext4 ' /proc/mounts || fail '/hmos-store is not mounted'
 $B mkdir -p "$STORE/data"
 $B umount "$R/data"
-$B mount --bind "$STORE/data" "$R/data" || fail 'bind of unixnu data dir to /hmos-root/data failed'
+$B mount --bind "$STORE/data" "$R/data" || fail 'bind of hmos data dir to /hmos-root/data failed'
 nums=$($B cat "/sys/class/block/$name/dev")
 $B mknod "$R/dev/block/userdata" b "${nums%:*}" "${nums#*:}" 2>/dev/null || true
 $B chmod 0600 "$R/dev/block/userdata"

@@ -1699,8 +1699,8 @@
     },
     {
       "path": "PORTING-FUXI.md",
-      "bytes": 13639,
-      "sha256": "013cb76b8b5fe1b215e5ed3300c121cf0c82a5bd8e3245eae26454defeabfaf0"
+      "bytes": 17171,
+      "sha256": "2b8e56d13334b85fe6534c7d0add811bcd5c37c732d5fbb93c7458b0937fec1e"
     },
     {
       "path": "README.en.md",
@@ -1969,8 +1969,8 @@
     },
     {
       "path": "runtime/compat/graphics/init-data-fuxi.sh",
-      "bytes": 1873,
-      "sha256": "a926ca66f40eb97851d8c85b13042fc8962a5da08081506c31f63f83c0fc1f47"
+      "bytes": 1990,
+      "sha256": "1de7e873591aca8a488a0499e1adf2d6844c6fd2d20fd3655d8301bc7b3cac25"
     },
     {
       "path": "runtime/compat/graphics/init-desktop-services.cfg",
@@ -2414,8 +2414,8 @@
     },
     {
       "path": "tools/donor-adapt/build-grl-stage1.py",
-      "bytes": 15731,
-      "sha256": "c4a40ba68b7a9c4ee8d2236530d060ce872c5fd140ef09e6d5637344b7496311"
+      "bytes": 16063,
+      "sha256": "72ecddb65785358a2e8ce1934dec073c08f92fb5462926f57aac2b2e62271e19"
     },
     {
       "path": "tools/donor-adapt/extra_manual_recipes.py",
