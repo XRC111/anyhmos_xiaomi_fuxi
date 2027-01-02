@@ -469,8 +469,8 @@
     },
     {
       "path": "compat/display/composer_vdi.cpp",
-      "bytes": 61772,
-      "sha256": "a7c4502b667c78fe83a521e0b4a3823d0d6aa144a7b14691e3af4fdaa767f824"
+      "bytes": 64199,
+      "sha256": "3a9d19b2f5603156ca2d06ef5629a2654b96d597cfb547076004447c40566c84"
     },
     {
       "path": "compat/display/direct_scanout_state.h",

@@ -271,6 +271,11 @@ void *VsyncLoop(void *)
     uint64_t wakeSum = 0, wakeMax = 0, skipped = 0;
     unsigned previousHardwareSequence = 0;
     bool hardwareSequenceKnown = false;
+    // Some MSM DRM kernels reject DRM_IOCTL_WAIT_VBLANK with EINVAL for this CRTC.
+    // Once hardware vblank fails, keep the same callback driven by CLOCK_MONOTONIC so
+    // HdiScreen::OnVsync -> VSyncSampler still receives a regular pulse train.
+    bool softwareVsync = false;
+    uint64_t softwareNext = 0;
     for (;;) {
         bool enabled;
         {
@@ -278,22 +283,54 @@ void *VsyncLoop(void *)
             if (quit) break;
             enabled = vsyncEnabled;
         }
-        if (!enabled) { previous = 0; hardwareSequenceKnown = false; usleep(5000); continue; }
-        // Only the vblank worker waits here: never hold the commit mutex.
-        // Timestamp is the kernel's actual scanout timestamp, not wake time.
-        drmVBlank wait{};
-        wait.request.type = static_cast<drmVBlankSeqType>(DRM_VBLANK_RELATIVE |
-            (hardwareCrtcIndex << DRM_VBLANK_HIGH_CRTC_SHIFT));
-        wait.request.sequence = 1;
-        int rc;
-        do { rc = drmWaitVBlank(drm, &wait); } while (rc < 0 && errno == EINTR);
-        if (rc) {
-            if (++errors <= 4) Ace5Log("hardware vsync wait failed errno=%d", errno);
-            usleep(20000); continue;
+        if (!enabled) { previous = 0; hardwareSequenceKnown = false; softwareNext = 0; usleep(5000); continue; }
+        uint64_t timestamp = 0;
+        unsigned hardwareSequence = 0;
+        if (softwareVsync) {
+            uint64_t waitPeriod;
+            {
+                std::lock_guard<std::mutex> state(vsyncMutex);
+                waitPeriod = vsyncPeriod ? vsyncPeriod : 16666667ULL;
+            }
+            uint64_t now = MonotonicNs();
+            if (softwareNext == 0) softwareNext = now;
+            if (softwareNext > now) {
+                timespec deadline{ static_cast<time_t>(softwareNext / 1000000000ULL),
+                    static_cast<long>(softwareNext % 1000000000ULL) };
+                int sleepResult;
+                do {
+                    sleepResult = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, nullptr);
+                    if (sleepResult == EINTR) {
+                        std::lock_guard<std::mutex> state(vsyncMutex);
+                        if (quit || !vsyncEnabled) break;
+                    }
+                } while (sleepResult == EINTR);
+                if (sleepResult != 0 && sleepResult != EINTR) usleep(1000);
+            }
+            timestamp = MonotonicNs();
+            if (timestamp > softwareNext + 2 * waitPeriod) softwareNext = timestamp;
+        } else {
+            // Only the vblank worker waits here: never hold the commit mutex.
+            // Timestamp is the kernel's actual scanout timestamp, not wake time.
+            drmVBlank wait{};
+            wait.request.type = static_cast<drmVBlankSeqType>(DRM_VBLANK_RELATIVE |
+                (hardwareCrtcIndex << DRM_VBLANK_HIGH_CRTC_SHIFT));
+            wait.request.sequence = 1;
+            int rc;
+            do { rc = drmWaitVBlank(drm, &wait); } while (rc < 0 && errno == EINTR);
+            if (rc) {
+                if (errors == 0) Ace5Log("hardware vsync wait failed errno=%d; switching to monotonic software vblank", errno);
+                errors = 1;
+                softwareVsync = true;
+                hardwareSequenceKnown = false;
+                timestamp = MonotonicNs();
+            } else {
+                errors = 0;
+                hardwareSequence = wait.reply.sequence;
+                timestamp = uint64_t(wait.reply.tval_sec) * 1000000000ULL +
+                    uint64_t(wait.reply.tval_usec) * 1000ULL;
+            }
         }
-        errors = 0;
-        uint64_t timestamp = uint64_t(wait.reply.tval_sec) * 1000000000ULL +
-            uint64_t(wait.reply.tval_usec) * 1000ULL;
         VBlankCallback callback; void *data; uint64_t period, currentGeneration;
         {
             std::lock_guard<std::mutex> state(vsyncMutex);
@@ -301,7 +338,13 @@ void *VsyncLoop(void *)
             callback = vsyncEnabled ? vsyncCallback : nullptr; data = vsyncData;
             period = vsyncPeriod; currentGeneration = modeGeneration;
         }
-        // 按内核时间戳统计周期，切换后的首个间隔不参与统计
+        if (softwareVsync) {
+            if (!callback) { previous = 0; hardwareSequenceKnown = false; softwareNext = 0; usleep(5000); continue; }
+            if (period == 0) period = 16666667ULL;
+            softwareNext = timestamp + period;
+            hardwareSequenceKnown = false;
+        }
+        // 按 vblank 时间戳统计周期，切换后的首个间隔不参与统计
         if (generation != currentGeneration) {
             previous = intervals = sum = minimum = maximum = 0;
             generation = currentGeneration;
@@ -314,7 +357,9 @@ void *VsyncLoop(void *)
             if (!minimum || delta < minimum) minimum = delta;
             if (delta > maximum) maximum = delta;
             if (intervals >= 240) {
-                Metric("HARDWARE_VSYNC expected_ns=%llu samples=%llu avg_ns=%llu min_ns=%llu max_ns=%llu",
+                Metric(softwareVsync
+                    ? "SOFTWARE_VSYNC expected_ns=%llu samples=%llu avg_ns=%llu min_ns=%llu max_ns=%llu"
+                    : "HARDWARE_VSYNC expected_ns=%llu samples=%llu avg_ns=%llu min_ns=%llu max_ns=%llu",
                     (unsigned long long)period, (unsigned long long)intervals,
                     (unsigned long long)(sum / intervals), (unsigned long long)minimum,
                     (unsigned long long)maximum);
@@ -328,11 +373,15 @@ void *VsyncLoop(void *)
             uint64_t wake = start > timestamp ? start - timestamp : 0;
             callback(++sequence, timestamp, data);
             uint64_t elapsed = MonotonicNs() - start;
-            if (hardwareSequenceKnown) {
-                unsigned delta = wait.reply.sequence - previousHardwareSequence;
-                if (delta > 1 && delta < 1000) skipped += delta - 1;
+            if (!softwareVsync) {
+                if (hardwareSequenceKnown) {
+                    unsigned delta = hardwareSequence - previousHardwareSequence;
+                    if (delta > 1 && delta < 1000) skipped += delta - 1;
+                }
+                previousHardwareSequence = hardwareSequence; hardwareSequenceKnown = true;
+            } else {
+                hardwareSequenceKnown = false;
             }
-            previousHardwareSequence = wait.reply.sequence; hardwareSequenceKnown = true;
             ++dispatchCount; callbackSum += elapsed; wakeSum += wake;
             if (elapsed > callbackMax) callbackMax = elapsed;
             if (wake > wakeMax) wakeMax = wake;
