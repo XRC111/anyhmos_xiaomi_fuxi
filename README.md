@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [fuxi 移植与实测记录](PORTING-FUXI.md) · [构建说明](docs/BUILDING.md) · [源码索引](docs/SOURCE_MAP.md) · [来源与许可](docs/PROVENANCE.md)
 
-本仓库就是 **小米 13（fuxi，骁龙 8 Gen 2 / SM8550，8+256）** 的 HarmonyOS NEXT 移植（Stage-1 bring-up）主线和权威源码，不再追随外部“上游”。仓库历史从 `AnyHarmonyOSNext/anyhmos_xiaomi_sheng` 的源码快照与 GRL-AL10D donor 系统起步；这些内容和仓库里保留的历史 sheng/小米平板文档只作历史参考。
+本仓库是 **小米 13（fuxi，骁龙 8 Gen 2 / SM8550，8+256）** 的 HarmonyOS NEXT 移植（Stage-1 bring-up）。仓库历史从 `AnyHarmonyOSNext/anyhmos_xiaomi_sheng` 的源码快照与 GRL-AL10D donor 系统起步；这些内容和仓库里保留的历史 sheng/小米平板文档只作历史参考。
 
 **当前还不是可日常使用的系统**：尚未进入鸿蒙桌面（SceneBoard/窗口/锁屏未拉起），音频输出、触控、Wi‑Fi、蓝牙、相机、传感器等硬件适配尚未完成。下面的状态只描述 fuxi 上实际验证到的结果；仓库中保留的历史 `sheng`/小米平板文档里的完成度表格是另一台设备的记录，不代表本机。fuxi 的每一步命令、串口证据与文件校验值都记录在 [PORTING-FUXI.md](PORTING-FUXI.md)。
 
