@@ -4,7 +4,7 @@
 
 本仓库是 **小米 13（fuxi，骁龙 8 Gen 2 / SM8550，8+256）** 的 HarmonyOS NEXT 移植（Stage-1 bring-up）。仓库历史从 `AnyHarmonyOSNext/anyhmos_xiaomi_sheng` 的源码快照与 GRL-AL10D donor 系统起步；这些内容和仓库里保留的历史 sheng/小米平板文档只作历史参考。
 
-**当前还不是可日常使用的系统**：尚未进入鸿蒙桌面（SceneBoard/窗口/锁屏未拉起），音频输出、触控、Wi‑Fi、蓝牙、相机、传感器等硬件适配尚未完成。下面的状态只描述 fuxi 上实际验证到的结果；仓库中保留的历史 `sheng`/小米平板文档里的完成度表格是另一台设备的记录，不代表本机。fuxi 的每一步命令、串口证据与文件校验值都记录在 [PORTING-FUXI.md](PORTING-FUXI.md)。
+**当前还不是可日常使用的系统**：SceneBoard/WindowManager 主服务已能在 fuxi 上自动拉起并常驻，但桌面截图接口返回空、锁屏解锁链未打通，尚未验证可见桌面或稳定运行应用；音频输出、触控、Wi‑Fi、蓝牙、相机、传感器等硬件适配尚未完成。下面的状态只描述 fuxi 上实际验证到的结果；仓库中保留的历史 `sheng`/小米平板文档里的完成度表格是另一台设备的记录，不代表本机。fuxi 的每一步命令、串口证据与文件校验值都记录在 [PORTING-FUXI.md](PORTING-FUXI.md)。
 
 ## 当前实测状态（2027-01-02）
 
@@ -17,17 +17,17 @@
 | GPU / Vulkan | 从 vendor_dlkm 加载 `gpucc_kalama`、`coresight`、`msm_performance`、`msm_kgsl` 模块（`/proc/modules` 中 `msm_kgsl` Live；节点 `/dev/kgsl-3d0` 493:0），并提供 `a740_sqe.fw`、`a740_zap.mbn`、`gmu_gen70200.bin` 与 `firmware_class.path=/compat/firmware`。RenderService 成功加载 Vulkan：`drawing is opened, gpu type is vulkan`、`UpdateGpuContextCacheSize`，不再报找不到物理 GPU。 |
 | 显示与合成 | 补齐 `/dev/ashmem`(10:127) 与 `/dev/dma_heap/system`(248:1) 后，`DISP_HDI_COMP v1_5` 创建 `SharedMemQueue` 成功，`InitDevice succeed`，`OnHotPlug(0,1)`，`screen 0 connected`，创建 `HdiScreen screenId 0`，`RSRenderComposer` 和 `RSComposerClientManager AddComposerClient` 成功；render_service 可为 1080×2400 缓冲 `AllocMem success`（stride 4352，10,448,896 字节）。部分 v1.5 回调（热刷新/HWC 事件/HDR 能力/显示属性等）返回 -2/-1，`hwdisplay_interfaces_service`、`chipset_vsync_service` 仍缺失。 |
 | 启动动画 / 媒体 | screen 0 存在后，BootAnimation 成功 `CreateNodeAndSurface BootAnimationNode`、`RSScreenRenderNode::CreateSurface`，HiPlayer/AVCodec 建立 `video/avc 60fps` 解码线程并读取视频，bootevent 置 started。约 10 秒后仍因 `AUD_OUTPUT_ERR-unsupport interface, audio render failed` 停止，未完成整段动画；`snapshot_display` 当前退出 255 未产出 JPEG。 |
-| 桌面 / 应用 / UI | 尚未启动 SceneBoard/桌面、窗口管理、锁屏解锁与应用运行；`foundation-app-core.json` 与完整 desktop 脚本所需运行资产还未对齐。 |
+| 桌面 / 应用 / UI | **SceneBoard 已自动启动**：按前置顺序拉起全部门控、铺 `foundation-app-core.json` 与 settingsdata/SceneBoard 沙箱目录后，`com.ohos.sceneboard`(uid 20020024) 与 `EngineServiceAbility:1` 常驻，WMS 日志有会话/窗口创建与 ArkCompiler 冷启动完成；foundation 下 settingsdata、accountmgr、storage、theme/wallpaper/ui、media/av_session/codec、audio_server、render_service 等多数服务已运行。尚未验证可见桌面：`snapshot_display` 识别 display 0 2400×1080 但 DMS `SCB: SendRequest nullptr` 导致截图失败；`native_screenlock_request` 未铺、解锁链未通；仅预建了 settingsdata/SceneBoard 的 per-bundle 沙箱目录，其他应用安装/沙箱目录生成与完整 desktop JSON/helper 资产仍未自动化。 |
 | 触摸 / 无线 / 蓝牙 / 传感器 / 相机 / 音频输出 / 按键 / 充电 / OTA | 在 fuxi 上均未完成或未验证。fuxi 目前只用 probe 的 USB 串口（COM3）做诊断和 `chroot /busybox`/param/hilog 操作。 |
 
 ## 当前阻塞与下一步
 
 - **音频输出**：`audio_server`(SA 3001/3009) 与 `native_audio_hdi_publisher` 能启动，但真实音频输出接口/DSP 未适配，bootanimation 在 `audio render failed` 后中止；需要音频 HDI/DSP 资产与 `/compat/etc/audio` 配置。
-- **桌面组件**：补齐本仓库 `runtime/compat/graphics` 的 json/脚本（foundation/SceneBoard/account/theme/window/lockscreen 等），对齐完整 `start-native-desktop-v116.sh` 的启动阶段；当前仅导入了 5 个 `init-*.cfg` 与精简门控脚本。
+- **桌面组件与验证**：SceneBoard 已起，但需解决 `snapshot_display` 的 DMS `SCB: SendRequest nullptr`、补齐 `native_screenlock_request` 与 wake/unlock 链、验证真实可见桌面；继续补齐本仓库 `runtime/compat/graphics` 的其余 json/helper（location/2902、pasteboard/msdp、wifi、full desktop profiles），并把 BMS 按 bundle 生成沙箱目录的流程自动化（目前仅预建了 `com.ohos.settingsdata` 与 `com.ohos.sceneboard`）。
 - **显示 HDI 完整性**：补 `hwdisplay_interfaces_service`/`chipset_vsync_service` 或让 compat display VDI 补全 v1.5 回调（RegRefreshCallback/RegHwcEventCallback/GetHDRCapabilityInfos/GetDisplayProperty/GetDisplayConnectionType/GetDisplaySupportedColorGamuts）。
 - **截屏验证**：`snapshot_display` 退出 255，需查明渲染/权限/参数路径，产出桌面或 bootanimation 的屏幕帧。
 - **硬件外设**：触摸、Wi‑Fi、蓝牙、音频、传感器、相机、亮度/按键、充电等需按 fuxi 硬件逐步适配。
-- **构建流程**：应把两主机 HCB 真实产物纳入 `fuxi-stage1` CI bundle，并修复 probe `fuxi_stage_runtime()`：`copy_ram_asset()` 只允许写 `/hmos-root/...`，目前对 `/lib/firmware` 的拷贝实际失败；设备节点（ashmem、dma_heap、kgsl）、日志文件预建、firmware 路径与 init cfg 目前通过设备 `/graphics/fuxi-extra.sh` 临时持久化（本地源 `fuxi-extra-hdf.sh`、`start-native-desktop-fuxi.sh`）。
+- **构建流程**：应把两主机 HCB 真实产物纳入 `fuxi-stage1` CI bundle，并修复 probe `fuxi_stage_runtime()`：`copy_ram_asset()` 只允许写 `/hmos-root/...`，目前对 `/lib/firmware` 的拷贝实际失败；设备节点（ashmem、dma_heap、kgsl）、日志文件预建、firmware 路径、init cfg/`foundation-app-core.json`、沙箱目录与前置顺序门控目前通过设备 `/graphics/fuxi-extra.sh` + `/graphics/start-native-desktop-v116.sh` 持久化（本地源 `fuxi-extra-hdf.sh`、`start-native-desktop-fuxi.sh`）。
 
 ## 分区与启动方式（fuxi）
 
