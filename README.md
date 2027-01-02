@@ -1,76 +1,57 @@
-# 小米平板 6S Pro 12.4 · HarmonyOS NEXT
+# 小米 13（fuxi）· HarmonyOS NEXT 移植（Stage-1）
 
-[English](README.en.md) · [构建说明](docs/BUILDING.md) · [源码索引](docs/SOURCE_MAP.md) · [测试记录](docs/VERIFICATION.md) · [来源与许可](docs/PROVENANCE.md)
+[English](README.en.md) · [fuxi 移植与实测记录](PORTING-FUXI.md) · [上游构建说明](docs/BUILDING.md) · [源码索引](docs/SOURCE_MAP.md) · [来源与许可](docs/PROVENANCE.md)
 
-这是小米平板 6S Pro 12.4（**sheng**）的 HarmonyOS NEXT 移植项目。通过兼容层适配显示、触控、音频和无线等硬件，目前已能进入鸿蒙桌面并使用部分系统及第三方应用。
+本仓库是 **小米 13（fuxi，骁龙 8 Gen 2 / SM8550，8+256）** 的 HarmonyOS NEXT 移植（Stage-1 bring-up），基于上游 `AnyHarmonyOSNext/anyhmos_xiaomi_sheng` 的源码与 GRL-AL10D donor 系统。
 
-其他机型也可以参考部分的代码和思路；思路就是把华为的system，vendor，sys_prod，以及自己机器的vendor_dlkm打包super并刷入，然后提取自己机器的boot，vendor_boot，init_boot，改挂载点，做出USB串口，然后根据日志来修开机；我这个方案是不动super分区，修复的源码接口放在vendor_boot，开机时释放到内存，挂载到/compat。
+**当前还不是可日常使用的系统**：尚未进入鸿蒙桌面（SceneBoard/窗口/锁屏未拉起），音频输出、触控、Wi‑Fi、蓝牙、相机、传感器等硬件适配尚未完成。下面的状态只描述 fuxi 上实际验证到的结果；上游原 `sheng`/小米平板文档中的完成度表格是另一台设备的历史记录，不代表本机。fuxi 的每一步命令、串口证据与文件校验值都记录在 [PORTING-FUXI.md](PORTING-FUXI.md)。
 
-仓库提供各功能当前使用的源码、启动配置和构建工具。系统还有不少功能需要完善，具体进度见下表。
+## 当前实测状态（2027-01-02）
 
-## 功能进度
-
-| 功能 | 当前情况 | 待完善内容 |
-| --- | --- | --- |
-| 启动与桌面 | 可以启动、进入桌面、打开窗口并截取系统画面。 | 开机约需三分钟，部分应用和服务仍有等待、卡顿或崩溃，长期稳定性需要继续改进。 |
-| 屏幕显示 | 已实现完整屏幕输出，修复早期只有顶部正常显示的问题。 | 曾出现黑条、白屏和唤醒异常，仍需检查反复亮灭屏及长时间使用的稳定性。 |
-| GPU 与刷新率 | 已接入 Mesa/Turnip/Zink 图形支持，显示模式为 3048×2032、120Hz，使用内核原生 GPU 调频。 | 144Hz 尚未完成，图形性能、格式兼容和画面同步仍需优化；120Hz 显示模式不代表所有应用都能达到 120fps。 |
-| 触控与操作响应 | 触摸坐标和日常操作可用，已修复一处导致点击应用后等待一至两秒的服务阻塞。 | 部分应用启动和动画仍有卡顿，触摸采样、多点触控、边缘操作及休眠恢复需要进一步测试。 |
-| 亮度 | 手动亮度调节可用。 | 自动亮度、最低亮度和休眠后的恢复需要继续测试。 |
-| 电源键与音量键 | 短按电源键可以熄屏、亮屏，长按可以打开关机菜单；音量键已接入系统。 | 锁屏、休眠及连续操作时的按键行为还需全面测试，深度休眠功耗尚未评估。 |
-| Wi-Fi | 可以输入密码、连接网络并上网，已测试 5GHz、160MHz 的 Wi-Fi 6 连接。 | 偶尔存在速度下降或连接失效，漫游、待机重连、热点和长期稳定性尚未完成测试。 |
-| Wi-Fi 协议显示 | 状态栏可以显示实际连接的 Wi-Fi 6 标识。 | Wi-Fi 7 实际连接尚未测试。 |
-| 蓝牙 | 部分可用，已实现开关和附近设备发现。 | 开启时存在短暂卡死、系统界面重启的问题。配对、蓝牙耳机通话与播放、键鼠和 BLE 尚未完整验证；设备不支持星闪。 |
-| 扬声器与音频 | 音乐、视频、暂停后继续播放和开机动画声音可用。 | 音质、全部扬声器声道、长时间播放、耳机、USB 音频和蓝牙音频需要继续测试，录音尚未完成。 |
-| 视频与图片 | 部分软件解码路径可用，部分系统及第三方应用能够显示视频和图片。 | 硬件视频解码尚未完成，部分格式或应用仍可能播放失败、卡顿。 |
-| 输入法 | 可以弹出键盘并输入内容，已用于输入 Wi-Fi 密码。 | 更多应用、网页输入框和多语言场景需要测试。 |
-| 第三方应用与预装应用 | 已接入 preload 应用安装，修复部分应用启动时的“应用数据解密中”拦截，抖音等应用能够进入并显示内容。 | 部分应用仍停留在启动画面或闪退，登录和依赖网页的功能存在问题。 |
-| 用户数据 | 整个 userdata 分区直接挂载为 `/data`，保留首次开机向导。新代码支持正常格式化的 ext4，不需要指定 UUID 或手动创建标记。 | 新挂载逻辑已通过隔离镜像测试，尚待真机重刷确认；升级和回滚流程需要完善。 |
-| 电池与充电状态 | 可以读取真实电量和充电状态，系统显示不再固定为 100%。 | 充电状态变化、温控、快充、续航和待机耗电需要继续测试。 |
-| 时间同步 | 联网时间同步已可用。 | 离线时间、时区和部分界面的时间显示仍有不一致。 |
-| USB 调试 | 提供命令执行、文件传输和截图工具。 | 重启或 USB 状态变化后仍可能失去响应，调试连接的可靠性需要继续改进。 |
-| A/B 启动 | 可以在桌面启动完成后标记本次启动成功。 | 完整 OTA 和 A/B 升级流程尚未实现。 |
-| 网页与 WebView | 尚未修好。 | 部分网页无法打开或显示空白，抖音网页登录仍可能一直加载。 |
-| 安全与加密 | 有软件兼容实现，支持部分系统服务和应用运行。 | TEE、硬件密钥、锁屏凭据及 HUKS 仍未完整适配，不能提供原厂同等的安全保障；应用市场加密版应用不能解密使用；支付、DRM 等功能未验证。 |
-| 相机、麦克风、传感器及配件 | 尚未完成。 | 相机成像、录音、传感器、手写笔和键盘配件需要分别适配和测试。 |
-| 跨设备协同 | 尚未完成。 | 设备发现、连接及跨设备功能仍需适配。 |
-
-## 三个启动分区的改动
-
-| 分区 | 改动内容 |
+| 子系统 | fuxi 当前情况 |
 | --- | --- |
-| `boot` | 使用与原机官方系统配置及符号版本匹配的 5.15.178 GKI 内核，补充鸿蒙进程通信所需的接口。 |
-| `init_boot` | 提供最小启动入口，建立必要路径后，将启动流程交给 `vendor_boot` 中的程序。 |
-| `vendor_boot` | 在启动内存盘中存放兼容层及配置，随开机加载显示、触控、无线、音频和系统服务适配。 |
+| 内核与引导 | 使用小米 13 官方 Android 17（HyperOS 4.0.3.0）ROM 里的 **5.15.197** 内核（`boot.img` sha256 `6726d30b…` 模板），配合 `init_boot` 入口桩与 `vendor_boot` 中的 probe/兼容层；slot B 测试镜像可以启动进入 donor init。 |
+| IPC / SAMGR | 运行时 kallsyms API 表回退（`4d0fd91`）与 `__nocfi` 包装（`9ecb317`）修复了 stock 内核上的 kCFI 调用问题；`sheng_hmos_ipc` 通过 `finit_module` 加载，串口有 `SHENG_IPC binder-end ret=0`、`ACE5_TOKEN: real token device ... registered`；`samgr` 稳定运行并 `set samgr ready ret : succeed`。 |
+| HDF | `hdf_devmgr` 加载两主机 HDF 配置（allocator_host id 0 / composer_host id 1，562 字节 `hdf_default.hcb`，sha256 `195a639d…`）；`allocator_host`、`composer_host` 常驻并注册 `allocator_service`、`display_composer_service`。HCB 需放到 donor init 实际查找的 `/chip_prod/etc/hdfconfig/hdf_default.hcb`（同时放 `/system/etc/hdfconfig`）。 |
+| 核心与框架服务 | 通过 `chroot param set` 门控可拉起 `param_watcher`、`concurrent_task_service`、`accesstoken_service`、`foundation`（发布 SA 4607/401/4606…，自动拉起 `installs`）、`appspawn`。传入 5 个导入 `init-*.cfg` 后，`media_service`、`av_session`、`av_codec_service`、`audio_server`、`audio_host` 也能由 init 正常启动。 |
+| GPU / Vulkan | 从 vendor_dlkm 加载 `gpucc_kalama`、`coresight`、`msm_performance`、`msm_kgsl` 模块（`/proc/modules` 中 `msm_kgsl` Live；节点 `/dev/kgsl-3d0` 493:0），并提供 `a740_sqe.fw`、`a740_zap.mbn`、`gmu_gen70200.bin` 与 `firmware_class.path=/compat/firmware`。RenderService 成功加载 Vulkan：`drawing is opened, gpu type is vulkan`、`UpdateGpuContextCacheSize`，不再报找不到物理 GPU。 |
+| 显示与合成 | 补齐 `/dev/ashmem`(10:127) 与 `/dev/dma_heap/system`(248:1) 后，`DISP_HDI_COMP v1_5` 创建 `SharedMemQueue` 成功，`InitDevice succeed`，`OnHotPlug(0,1)`，`screen 0 connected`，创建 `HdiScreen screenId 0`，`RSRenderComposer` 和 `RSComposerClientManager AddComposerClient` 成功；render_service 可为 1080×2400 缓冲 `AllocMem success`（stride 4352，10,448,896 字节）。部分 v1.5 回调（热刷新/HWC 事件/HDR 能力/显示属性等）返回 -2/-1，`hwdisplay_interfaces_service`、`chipset_vsync_service` 仍缺失。 |
+| 启动动画 / 媒体 | screen 0 存在后，BootAnimation 成功 `CreateNodeAndSurface BootAnimationNode`、`RSScreenRenderNode::CreateSurface`，HiPlayer/AVCodec 建立 `video/avc 60fps` 解码线程并读取视频，bootevent 置 started。约 10 秒后仍因 `AUD_OUTPUT_ERR-unsupport interface, audio render failed` 停止，未完成整段动画；`snapshot_display` 当前退出 255 未产出 JPEG。 |
+| 桌面 / 应用 / UI | 尚未启动 SceneBoard/桌面、窗口管理、锁屏解锁与应用运行；`foundation-app-core.json` 与完整 desktop 脚本所需运行资产还未对齐。 |
+| 触摸 / 无线 / 蓝牙 / 传感器 / 相机 / 音频输出 / 按键 / 充电 / OTA | 在 fuxi 上均未完成或未验证。fuxi 目前只用 probe 的 USB 串口（COM3）做诊断和 `chroot /busybox`/param/hilog 操作。 |
+
+## 当前阻塞与下一步
+
+- **音频输出**：`audio_server`(SA 3001/3009) 与 `native_audio_hdi_publisher` 能启动，但真实音频输出接口/DSP 未适配，bootanimation 在 `audio render failed` 后中止；需要音频 HDI/DSP 资产与 `/compat/etc/audio` 配置。
+- **桌面组件**：补齐上游 `runtime/compat/graphics` 的 json/脚本（foundation/SceneBoard/account/theme/window/lockscreen 等），对齐完整 `start-native-desktop-v116.sh` 的启动阶段；当前仅导入了 5 个 `init-*.cfg` 与精简门控脚本。
+- **显示 HDI 完整性**：补 `hwdisplay_interfaces_service`/`chipset_vsync_service` 或让 compat display VDI 补全 v1.5 回调（RegRefreshCallback/RegHwcEventCallback/GetHDRCapabilityInfos/GetDisplayProperty/GetDisplayConnectionType/GetDisplaySupportedColorGamuts）。
+- **截屏验证**：`snapshot_display` 退出 255，需查明渲染/权限/参数路径，产出桌面或 bootanimation 的屏幕帧。
+- **硬件外设**：触摸、Wi‑Fi、蓝牙、音频、传感器、相机、亮度/按键、充电等需按 fuxi 硬件逐步适配。
+- **构建流程**：应把两主机 HCB 真实产物纳入 `fuxi-stage1` CI bundle，并修复 probe `fuxi_stage_runtime()`：`copy_ram_asset()` 只允许写 `/hmos-root/...`，目前对 `/lib/firmware` 的拷贝实际失败；设备节点（ashmem、dma_heap、kgsl）、日志文件预建、firmware 路径与 init cfg 目前通过设备 `/graphics/fuxi-extra.sh` 临时持久化（本地源 `fuxi-extra-hdf.sh`、`start-native-desktop-fuxi.sh`）。
+
+## 分区与启动方式（fuxi）
+
+- **slot A**：保留小米 13 的官方 Android 17（HyperOS 4.0.3.0），用于取官方 5.15.197 内核、vendor_dlkm KGSL 模块/固件，以及 TWRP 恢复操作；不擦除 userdata。
+- **slot B**：由 `tools/repack-fuxi-stage1.py` 用官方 5.15.197 `boot.img` 模板 + `init_boot` 入口桩 + `vendor_boot` probe/兼容层重打包的 HMOS 测试镜像。当前用 `fastboot --set-active=b` 启动测试；`boot_b` 为官方模板内核，`init_boot_b`/`vendor_boot_b` 含 Stage-1 与 `9ecb317` IPC 模块。
+- **独立 16 GiB `hmos` GPT 分区**（`sda34`，ext4）：存放 donor 的 `system.img`/`vendor.img`/`sys_prod.img`（经 loop 映射为只读下层）、`/graphics` 兼容层脚本与资产、GPU 模块/固件、init cfg、`/data`（独立于 Android userdata，避免改写原数据分区）。
+- **boot 流程**：probe 在 `vendor_boot` 初始化 USB 串口/设备节点并执行 `/graphics` 脚本（donor-patched 库、compat 二进制、HCB、ashmem/dma_heap/kgsl 节点、固件、init cfg），然后 chroot 交给 `/compat/bin/init`；fuxi 的自动门控脚本等待 `bootevent.hdf_devmgr.ready` 后依次设置 `sheng.debug.start.*` 启动 coredeps/media/codec/audio/render/screen/appspawn/bootanim。
+- **恢复**：HMOS 串口 `reboot-bootloader` → `fastboot --set-active=a` 回 Android；TWRP 是当前 recovery（`adb reboot recovery` 进入，root recovery shell 可挂 `sda34` 到 `/hmos-store`）；iOS 27 线的 `fastboot boot` RAM 镜像见独立仓库 `unixnu-fuxi-ios27`，不改 slot B 分区。
+
+## 构建与测试
+
+- 兼容层二进制按上游 `docs/BUILDING.md` 在 WSL/CI 中构建（`tools/build_current.py --list`）；`build-ipc-gki.yml` 构建 `sheng_hmos_ipc.ko`，`ohos-full-compat.yml` 构建 Stage-1 GRL 包。
+- fuxi 的镜像重打包：`python tools/repack-fuxi-stage1.py --boot <官方 5.15.197 boot.img> --init-boot <init_boot.img> --vendor-boot <vendor_boot.img> --ramdisk-tar <ramdisk.tar.gz> --out <outdir>`；本机最终产物在 `D:\\code\\_anyhmos\\fuxi-hmos-images-nocfi`。
+- 串口诊断：probe 的 COM3 支持 `cmd <id> <base64(script)>`，在 PID1 外层命名空间以 `/busybox sh -c` 运行（可 `chroot /hmos-root` 运行 donor 的 `param`/`hilog` 并读写 `/graphics`）；本机脚本 `D:\\code\\_anyhmos\\hmos_cmd.py`。
+- **不要**把上游 `docs/USERDATA.md` 的 userdata 格式化步骤直接套到本机；fuxi 当前使用独立 hmos 分区与独立 `/data`。
 
 ## 源码目录
 
-- `compat/`：按功能划分的兼容层源码、接口和共享依赖。
-- `runtime/`：启动脚本与运行配置。
-- `patches/donor/`：鸿蒙原系统库的补丁配方，包含文件哈希和修改位置校验。
-- `external/`：依赖的上游源码信息、内核与 Mesa 补丁及许可。
-- `tools/`：构建与源码校验工具。
-- `output/`：电脑端调试、传输、截图、备份与恢复脚本。
-- `tests/`、`analysis/`、`evidence/`：测试用例及去除私人信息的测试记录。
-
-每个功能保留当前使用的实现和必要依赖。详细文件说明见[源码索引](docs/SOURCE_MAP.md)，文件清单和校验值见 `SOURCE-SELECTION.json`、`SOURCE-MANIFEST.json` 与 `SHA256SUMS`。
-
-## 构建与使用
-
-构建环境使用 WSL。请先按[构建说明](docs/BUILDING.md)准备 SDK、上游源码和链接依赖，再查看可构建的目标：
-
-```sh
-python3 tools/build_current.py --list
-```
-
-UserIAM 相关组件通过 `tools/build_useriam.py` 构建。仓库目前提供兼容层及相关组件的构建流程，完整 ROM 仍需要另行准备系统镜像、固件和应用等内容。这些文件不随源码分发。
-
-系统内的 USB 调试使用 `output/` 中的工具，命令需要依次执行。刷入前请备份本机的三个启动分区，并核对机型和镜像校验值。测试范围和记录见[测试文档](docs/VERIFICATION.md)。
-
-全新安装时，userdata 需要先在 Recovery 中格式化为 ext4。启动程序会挂载整个分区并创建必要目录，不要求特殊 UUID 或初始化文件，也不会自动格式化。只执行擦除而未创建文件系统时无法启动。详见[数据分区说明](docs/USERDATA.md)。
+- `compat/`：兼容层源码（IPC/private API、bootstrap probe、display VDI、services 等）。
+- `runtime/`：上游启动脚本与运行配置；fuxi 当前额外依赖设备 `/graphics` 下由本地脚本生成的配置（见 `PORTING-FUXI.md`）。
+- `patches/donor/`：donor 库补丁配方（15 条 GRL 配方，含哈希校验）。
+- `external/`、`tools/`、`tests/`、`analysis/`、`evidence/`：依赖、构建/校验工具与测试记录。
+- `PORTING-FUXI.md`：fuxi 移植权威记录（含各阶段串口/ hilog 摘录、sha256、失败原因与下一步）。
 
 ## 反馈与致谢
 
-反馈问题时，请附上所用提交、复现步骤及去除私人信息的日志，请勿提交密码或令牌。
-
-本项目参考了 [AnyHarmonyOS](https://github.com/YiKongk/AnyHarmonyOS) 等项目。代码来源、修改关系与许可见[来源说明](docs/PROVENANCE.md)。这是社区移植项目，与小米、华为及上游项目的官方适配无关。
+反馈请附提交、复现步骤与去除私人信息的日志。代码与资料来自 [AnyHarmonyOS](https://github.com/YiKongk/AnyHarmonyOS)、AnyHarmonyOSNext 的 sheng 项目及社区贡献；来源与许可见 [docs/PROVENANCE.md](docs/PROVENANCE.md)。这是社区实验性移植，与小米、华为及上游官方设备支持无关。
