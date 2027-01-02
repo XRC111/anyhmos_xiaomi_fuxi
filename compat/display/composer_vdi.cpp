@@ -431,6 +431,71 @@ void Metric(const char *format, ...)
     }
     errno = saved;
 }
+// Temporary bring-up diagnostic: dump the first client frames that actually
+// reach the DRM scanout path. This distinguishes a black RenderService output
+// from a black panel/scanout without changing the submitted pixels.
+void DumpClientFrame(const BufferHandle &b, bool testOnly)
+{
+    if (testOnly || b.fd < 0 || b.width <= 0 || b.height <= 0 ||
+        b.format != V::PIXEL_FMT_RGBA_8888) return;
+    static int seq = 0;
+    if (seq >= 8) return;
+    int id = seq++;
+    size_t mapLen = size_t(b.stride) * size_t(b.height);
+    if (!mapLen || mapLen > size_t(256) * 1024 * 1024) return;
+    void *mapped = mmap(nullptr, mapLen, PROT_READ, MAP_SHARED, b.fd, 0);
+    if (mapped == MAP_FAILED) {
+        Metric("CLIENT_DUMP id=%d mmap_FAIL errno=%d", id, errno);
+        return;
+    }
+    const uint8_t *base = static_cast<const uint8_t *>(mapped);
+    uint64_t sampled = 0, nzR = 0, nzG = 0, nzB = 0, nzA = 0;
+    uint64_t sumR = 0, sumG = 0, sumB = 0, sumA = 0;
+    for (int y = 0; y < b.height; y += 8) {
+        for (int x = 0; x < b.width; x += 8) {
+            const uint8_t *p = base + size_t(y) * size_t(b.stride) + size_t(x) * 4;
+            sumR += p[0]; sumG += p[1]; sumB += p[2]; sumA += p[3];
+            if (p[0]) ++nzR;
+            if (p[1]) ++nzG;
+            if (p[2]) ++nzB;
+            if (p[3]) ++nzA;
+            ++sampled;
+        }
+    }
+    char rawPath[96], ppmPath[96];
+    snprintf(rawPath, sizeof(rawPath), "/data/local/tmp/sheng-client-%d.rgba", id);
+    snprintf(ppmPath, sizeof(ppmPath), "/data/local/tmp/sheng-client-%d.ppm", id);
+    if (id < 2) {
+        FILE *raw = fopen(rawPath, "wb");
+        if (raw) {
+            for (int y = 0; y < b.height; ++y)
+                fwrite(base + size_t(y) * size_t(b.stride), 1, size_t(b.width) * 4, raw);
+            fclose(raw);
+        }
+    }
+    int dw = (b.width + 3) / 4, dh = (b.height + 3) / 4;
+    FILE *ppm = fopen(ppmPath, "wb");
+    if (ppm) {
+        fprintf(ppm, "P6\n%d %d\n255\n", dw, dh);
+        for (int y = 0; y < dh; ++y) {
+            const uint8_t *row = base + size_t(y * 4) * size_t(b.stride);
+            for (int x = 0; x < dw; ++x) {
+                const uint8_t *p = row + size_t(x * 4) * 4;
+                fputc(p[0], ppm); fputc(p[1], ppm); fputc(p[2], ppm);
+            }
+        }
+        fclose(ppm);
+    }
+    Metric("CLIENT_FRAME id=%d w=%d h=%d stride=%d fmt=%d usage=0x%llx size=%lld samples=%llu nz=%llu,%llu,%llu,%llu avg=%llu,%llu,%llu,%llu",
+        id, b.width, b.height, b.stride, b.format, (unsigned long long)b.usage,
+        (long long)b.size, (unsigned long long)sampled,
+        (unsigned long long)nzR, (unsigned long long)nzG, (unsigned long long)nzB, (unsigned long long)nzA,
+        (unsigned long long)(sampled ? sumR / sampled : 0),
+        (unsigned long long)(sampled ? sumG / sampled : 0),
+        (unsigned long long)(sampled ? sumB / sampled : 0),
+        (unsigned long long)(sampled ? sumA / sampled : 0));
+    munmap(mapped, mapLen);
+}
 // 保存原有混合属性，直扫与客户端回退分别使用不透明和原值
 bool PlaneBlendProperties(drmModeAtomicReqPtr request, unsigned half, bool opaque)
 {
@@ -786,6 +851,7 @@ int Submit(bool testOnly, int32_t *presentFence = nullptr)
         do { rc = poll(&p, 1, 1000); } while (rc < 0 && errno == EINTR);
         if (rc <= 0 || !(p.revents & POLLIN)) return FAIL;
     }
+    DumpClientFrame(b, testOnly);
     timing[1] = MonotonicNs();
     uint32_t handle = 0, fb = 0;
     if (drmPrimeFDToHandle(drm, b.fd, &handle)) { Log("prime import failed"); return FAIL; }
