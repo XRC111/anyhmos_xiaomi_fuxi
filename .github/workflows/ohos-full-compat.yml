@@ -156,6 +156,38 @@ jobs:
           tar xzf deps/grl-screenlock-link.tar.gz -C deps/donor-link
           ls -la deps/donor-link/donor-hdi-link/libscreenlock_client.z.so
 
+      - name: private donor useriam link bundle
+        env:
+          DONOR_TOKEN: ${{ secrets.DONOR_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p deps/useriam-link
+          curl -fsSL --retry 3 --connect-timeout 30 \
+            -H "Authorization: Bearer $DONOR_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -o deps/grl-useriam-link.tar.gz \
+            "https://api.github.com/repos/XRC111/fuxi-donor-libs/releases/assets/989889025"
+          echo "ad3a3367118cc87fa3b893ebd5520501692fe444f848d64cd798ad09b6b8236a  deps/grl-useriam-link.tar.gz" | sha256sum -c -
+          tar xzf deps/grl-useriam-link.tar.gz -C deps/useriam-link
+          cp -a deps/useriam-link/donor-hdi-link/. deps/donor-link/donor-hdi-link/
+          ls -la deps/useriam-link/useriam-vendor deps/useriam-link/useriam-host deps/useriam-link/donor-hdi-link
+
+      - name: OpenSSL headers for useriam software backend
+        run: |
+          set -euo pipefail
+          if [ ! -f /usr/include/openssl/evp.h ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq libssl-dev
+          fi
+          mkdir -p deps/openssl-include/openssl
+          cp -a /usr/include/openssl/. deps/openssl-include/openssl/
+          if [ -d /usr/include/x86_64-linux-gnu/openssl ]; then
+            cp -a /usr/include/x86_64-linux-gnu/openssl/. deps/openssl-include/openssl/
+          fi
+          test -f deps/openssl-include/openssl/evp.h
+          ls deps/openssl-include/openssl | head -10
+
       - name: libdrm static for aarch64-linux-ohos
         run: |
           set -euo pipefail
@@ -210,6 +242,22 @@ jobs:
           set -e
           python3 tools/build_current.py --list
           python3 tools/build_full_matrix.py ${{ inputs.targets }}
+
+      - name: build useriam software backend
+        env:
+          SHENG_OPENSSL_INCLUDE: ${{ github.workspace }}/deps/openssl-include
+          SHENG_USERIAM_VENDOR_LIBS: ${{ github.workspace }}/deps/useriam-link/useriam-vendor
+          SHENG_USERIAM_HOST_LIBS: ${{ github.workspace }}/deps/useriam-link/useriam-host
+        run: |
+          set -euo pipefail
+          python3 tools/build_useriam.py
+          mkdir -p work/current-build
+          cp compat/useriam/out/libuser_auth_interface_service_4.0.z.so work/current-build/libsheng_userauth_4_0.so
+          cp compat/useriam/out/libuser_auth_interface_service_4.1.z.so work/current-build/libuser_auth_interface_service_4.1.z.so
+          cp compat/useriam/out/libsheng_user_auth_driver.so work/current-build/libsheng_user_auth_driver.so
+          sha256sum work/current-build/libsheng_userauth_4_0.so \
+            work/current-build/libuser_auth_interface_service_4.1.z.so \
+            work/current-build/libsheng_user_auth_driver.so
 
       - name: upload outputs and report
         if: always()
