@@ -163,3 +163,19 @@ bluetooth_a-> sde8         bluetooth_b-> sde38
 - **Bug 2（已修）：`stage-compat-binaries.sh` 把 `/compat/bin/init` 覆盖回了 init_entry 桩。** `tools/donor-adapt/build-grl-stage1.py` 把 compat 构建目录里所有 ELF（含 66,816 字节的 `init`，sha256 `4785fb33…`，与 `init_boot/init` 即 `init_entry.c` 完全相同）都放进 `compat-built/`；`apply-grl-recipes.sh` 先把 `donor-patched/init`（824,760 字节，真正的 HarmonyOS init）拷到 `/hmos-root/compat/bin/init`，随后 `stage-compat-binaries.sh` 又用 `compat-built/init` 覆盖它。PID 1 在 chroot 后 exec `/compat/bin/init` 实际跑的是 init_entry，在 `/hmos-root` 里找不到 `/sheng-compat-v118/*` 别名表，打印 `SHENG_VENDOR_ENTRY_V118_FAILED: retain PID1 for recovery` 并停住。修复：生成器在收集 `compat_records` 时跳过 `init`（`/compat/bin/init` 只归 `donor-patched/init`）。
 - **验证结果（串口 COM3，`D:\code\_anyhmos\hmos_1ddf831_serial\COM3_run3_harmony_init.log`）**：`HMOS_FUXI_STORE_DATA_READY device=/dev/block/sda34` → `apply-grl-recipes.sh rc=0` → `STAGE_COMPAT_BINARIES_DONE staged=47 skipped=0` → `TURNIP_STAGED` → `FUXI_EXTRA_TOUCH_STARTED` → `FUXI stage-1 runtime staged; /compat/bin/init ready for donor init handoff` → `AUTOSTART bootstrap child=…` → `execve /compat/bin/init` 成功 → HarmonyOS 原生 init 输出 `HMOS_BRIDGE_PRE_INIT` / `HMOS_BRIDGE_INIT` / `HMOS_BRIDGE_POST_INIT` / **`HMOS_CORE_START_DONE`**；`bootfail` 开始为 `hdf_devmgr`、`param_watcher`、`render_service`、`foundation`、`bootanimation`、`accountmgr`、`appspawn`、`huks_service` 等服务计时。SELinux 保持 permissive；`access_token` 的 SPM 注册因内核缺少对应导出返回 `-2`（预期）。
 - **当前阻塞**：`HMOS_CORE_START_DONE` 之后 `samgr`（System Ability Manager）启动输出 `SAMGR: set context fail!`、`SAMGR: JoinWorkThread error, samgr main exit!` 并以 status=11 退出（`PTRACED EXIT event pid=575 status=11`）。根因是 stock Jianke `5.15.194-Jianke-d2u8` 内核没有 `sheng_hmos_ipc` 所需导出，`sheng_hmos_ipc.ko` 加载失败（`IPC LOAD result=-1 errno=2`），OHOS binder IPC 不可用；下一阶段需要针对该内核重编 `sheng_hmos_ipc.ko` 或补齐内核导出。
+
+
+### 2027-01-02 后续：__nocfi 包装修复 kCFI 调用（commit 9ecb317，待上机实测）
+
+- 4d0fd91 的 runtime API 表在真机上已验证：SHENG_IPC using runtime kallsyms API table (module parameters a0..a19)、20 个地址全部通过、private-api-end ret=0、两个 tracepoint hook 注册完成、ccess_token_id 初始化成功，随后日志停在 SHENG_IPC binder-begin，手机每 ~25 秒重启一次（4 次启动都在同一位置，无 kCFI/panic 栈）。判断是 CONFIG_CFI_CLANG 拦截了经 kallsyms 原始地址进行函数指针调用的 inder_alloc_shrinker_init() -> list_lru_init -> __list_lru_init 等入口。
+- **修复（commit 9ecb3177a1b72c3c45b14ec227285478e2421de7）**：
+  - compat/ipc/private_api.h：17 个函数指针宏改为调用带 __nocfi 属性的 ce5_call_* 包装函数（#define foo ace5_call_foo）；__wake_up_pollfree、list_lru_count_node、list_lru_walk_node 保留原符号（头文件内联会按原名调用）。
+  - compat/ipc/private_api.c：实现 17 个 __nocfi 包装函数，内部仍通过 ce5_api_* 调用真实内核函数；上述 3 个同名 wrapper 也标为 __nocfi。
+- **CI**：uild-ipc-gki run 53254939451 成功，产物 sheng_hmos_ipc.ko 3,275,640 字节，sha256 60bd11caa4b51a9127f5757bdb2a2a22f8e11ca175b9ab1b36f83835bfbb5b0d；module-symbols.txt 含 17 个 ce5_call_*，modinfo 仍有 0..a19 参数。probe 未变（uxi-stage1-bundles 仍是 ci_4d0fd91 的 b5be6e18…），因此 ohos-full-compat 无需重跑。
+- **镜像已就绪**：D:\code\_anyhmos\build_nocfi_ramdisk.py 用 9ecb317 的模块替换 ramdisk 中的 endor_boot/sheng-compat-v118/hmos-ipc.ko（probe 保持 b5be6e18…），再用 	ools/repack-fuxi-stage1.py 以官方 5.15.197 内核模板重打包到 D:\code\_anyhmos\fuxi-hmos-images-nocfi\：
+  - oot.img 47,648,768 字节 sha256 6726d30b014fbbf59c2f39e3e71e3bab932500f03bed8bd5c15d0e171071fe54（官方模板，未改）
+  - init_boot.img 3,280,896 字节 sha256 554d55493a3e66a038328c9ec2c06c80fad1d14b9da27f409a5f89540b434cad
+  - endor_boot.img 43,229,184 字节 sha256 6a9de37128d012ede20036c2cb80285de768fd0214cbf5516189b9921bab59e（含新模块）
+- **状态（尚未上机）**：手机当时正在 iOS 27 线上测试（Wi‑Fi 修复与安装器验证）。下一步：经 SXNU1 
+eboot-fastboot 进入 fastboot，刷入 slot B 的 oot_b/init_boot_b/endor_boot_b 与 permissive bmeta_ab，set_active b，起 COM3 串口采集后 astboot reboot；重点观察 SHENG_IPC binder-end ret=0、ACE5_TOKEN: real token device ... registered、HMOS_CORE_START_DONE、SAMGR 与 UI。若仍重启，再据串口 kCFI trap / panic 定位下一个函数。测完用 COM3 
+eboot-bootloader + astboot --set-active=a 回 Android，或再次 astboot boot 启动 iOS RAM 镜像。
