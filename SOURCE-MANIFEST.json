@@ -19,8 +19,8 @@
     },
     {
       "path": ".github/workflows/ohos-full-compat.yml",
-      "bytes": 14690,
-      "sha256": "80b25bb17f516e7edd2366bfe52ad2e14978e51960defe2fad5f2304bfae4ade"
+      "bytes": 15478,
+      "sha256": "f436dafa9bb796fbc8b87ea9f4e2bd957c3b45f8254103cb6f64cb337929a8ad"
     },
     {
       "path": ".github/workflows/ohos-turnip.yml",
@@ -751,6 +751,56 @@
       "path": "compat/power/thermal/stage-xiaomi-thermal.sh",
       "bytes": 1051,
       "sha256": "aa5f5d1f93115cd693a9eeb346b994c497e4e1e33ba40522c1e5bebf84e16136"
+    },
+    {
+      "path": "compat/screenlock/include/screenlock_callback_interface.h",
+      "bytes": 1180,
+      "sha256": "d0531210d53f6c7310cdfcbd1048bcc5966753966ae1b0858614d76773deaf0a"
+    },
+    {
+      "path": "compat/screenlock/include/screenlock_common.h",
+      "bytes": 5121,
+      "sha256": "3776e570f816e979d816fa7d557509873066cf442d18cbe89a7bfb5943418ad9"
+    },
+    {
+      "path": "compat/screenlock/include/screenlock_inner_listener.h",
+      "bytes": 2138,
+      "sha256": "1aeb9344d8f944ac76c941942891ccb9937875fd5aac59aeca1d7528da2769c7"
+    },
+    {
+      "path": "compat/screenlock/include/screenlock_inner_listener_interface.h",
+      "bytes": 1366,
+      "sha256": "f7a51f48ccd7b7366547ffa88522f39307cb017f222f621471fdfcf91a6b9286"
+    },
+    {
+      "path": "compat/screenlock/include/screenlock_inner_listener_stub.h",
+      "bytes": 1517,
+      "sha256": "ff35c0f245a43fc71565b0d6e8d0298bbe2c75bca6ed5e637eabdfce1d3874f7"
+    },
+    {
+      "path": "compat/screenlock/include/screenlock_inner_listener_wapper.h",
+      "bytes": 1198,
+      "sha256": "e7d162be01121c9054c94195f5d4c962d19ebdd025993a67ce099be43f4ac64e"
+    },
+    {
+      "path": "compat/screenlock/include/screenlock_manager.h",
+      "bytes": 4947,
+      "sha256": "042c0ca9216a885cc95e69ac346e1cff995500085af97be0c4f5f50d40787f14"
+    },
+    {
+      "path": "compat/screenlock/include/screenlock_manager_interface.h",
+      "bytes": 3170,
+      "sha256": "9ceebb6fc78c48a29f7456e3c020e1f81bd3dc92d30c73f267cdaa9790208e7b"
+    },
+    {
+      "path": "compat/screenlock/include/screenlock_system_ability_interface.h",
+      "bytes": 1423,
+      "sha256": "517673f7160c96625fd3319d581cb1d9e5cf37981e63d2a5e6c7b9d3b2614061"
+    },
+    {
+      "path": "compat/screenlock/include/visibility.h",
+      "bytes": 824,
+      "sha256": "e702d5dd85542b91669842f8fe485fc1ca9695ccc2d102947306ac2af2b8c937"
     },
     {
       "path": "compat/sensors/native_sensorspd_launcher.c",
@@ -2364,8 +2414,8 @@
     },
     {
       "path": "tools/build_current.py",
-      "bytes": 18065,
-      "sha256": "afa9809a29cb7f6d9c5753d6044e7fc4fb5481f3a1418623589c1536042a0b4f"
+      "bytes": 18635,
+      "sha256": "e34e0a64ab5d6673cc0f1ee10b7e31fd9693f049de65241afe44c03934891bba"
     },
     {
       "path": "tools/build_display_drm.py",

@@ -239,6 +239,15 @@ def commands(out, default_display_route=0):
     add('surface-post','libsheng_surface_diagnostic.so',
         ['compat/services/surface_post.cpp','compat/services/native_buffer_import_observer.S'],
         ['-shared','-fPIC'],cpp_runtime,[],True)
+    # No-password ScreenLock API helper used by sheng_screen_unlock. Links the
+    # donor client library supplied in the private donor link bundle and the
+    # public OpenHarmony theme_screenlock_mgr inner API headers.
+    add('screenlock','native_screenlock_request',
+        ['compat/services/native_screenlock_request.cpp'],
+        ['-pthread','-ldl','-Wl,--allow-shlib-undefined'],
+        [str(LINK/'libscreenlock_client.z.so'),str(LINK/'libipc_single.z.so'),
+         *cpp_runtime,'-pthread','-ldl'],
+        [ROOT/'compat/screenlock/include']+shared_inc,True)
     return result
 
 

@@ -141,6 +141,21 @@ jobs:
           tar xzf deps/donor-link.tar.gz -C deps/donor-link
           ls -la deps/donor-link/donor-hdi-link deps/donor-link/bionic/lib64
 
+      - name: private donor screenlock client bundle
+        env:
+          DONOR_TOKEN: ${{ secrets.DONOR_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --connect-timeout 30 \
+            -H "Authorization: Bearer $DONOR_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -o deps/grl-screenlock-link.tar.gz \
+            "https://api.github.com/repos/XRC111/fuxi-donor-libs/releases/assets/989749206"
+          echo "e40e6a0ee6173bdd53f51e00fd5eaa66439bbbd30f65ec465eeb883e22c559ee  deps/grl-screenlock-link.tar.gz" | sha256sum -c -
+          tar xzf deps/grl-screenlock-link.tar.gz -C deps/donor-link
+          ls -la deps/donor-link/donor-hdi-link/libscreenlock_client.z.so
+
       - name: libdrm static for aarch64-linux-ohos
         run: |
           set -euo pipefail
