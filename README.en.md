@@ -1,10 +1,10 @@
 # Xiaomi 13 (fuxi) · HarmonyOS NEXT port (Stage-1)
 
-[简体中文](README.md) · [fuxi port log and device evidence](PORTING-FUXI.md) · [Upstream build notes](docs/BUILDING.md) · [Source map](docs/SOURCE_MAP.md) · [Provenance and licensing](docs/PROVENANCE.md)
+[简体中文](README.md) · [fuxi port log and device evidence](PORTING-FUXI.md) · [Build notes](docs/BUILDING.md) · [Source map](docs/SOURCE_MAP.md) · [Provenance and licensing](docs/PROVENANCE.md)
 
-This repository is a Stage-1 HarmonyOS NEXT bring-up for the **Xiaomi 13 (fuxi, Snapdragon 8 Gen 2 / SM8550, 8+256)**, based on the upstream `AnyHarmonyOSNext/anyhmos_xiaomi_sheng` sources and the GRL-AL10D donor HarmonyOS system.
+This repository is the authoritative Stage-1 HarmonyOS NEXT bring-up and source tree for the **Xiaomi 13 (fuxi, Snapdragon 8 Gen 2 / SM8550, 8+256)**. It does not follow an external "upstream": the repository history started from an `AnyHarmonyOSNext/anyhmos_xiaomi_sheng` source snapshot and the GRL-AL10D donor HarmonyOS system, and the historical sheng/Xiaomi Pad documents kept here are reference material only.
 
-**This is not a daily-driver system yet.** The HarmonyOS desktop (SceneBoard, window management, lock screen/unlock) has not been started on fuxi; audio output, touch, Wi‑Fi, Bluetooth, camera, sensors and most other hardware adaptations remain unfinished. The feature table in the upstream `sheng`/Xiaomi Pad documentation describes another device and does not apply to this phone. Device-specific commands, serial/hilog evidence and checksums for fuxi live in [PORTING-FUXI.md](PORTING-FUXI.md).
+**This is not a daily-driver system yet.** The HarmonyOS desktop (SceneBoard, window management, lock screen/unlock) has not been started on fuxi; audio output, touch, Wi‑Fi, Bluetooth, camera, sensors and most other hardware adaptations remain unfinished. The feature table in the historical `sheng`/Xiaomi Pad documentation kept in this repository describes another device and does not apply to this phone. Device-specific commands, serial/hilog evidence and checksums for fuxi live in [PORTING-FUXI.md](PORTING-FUXI.md).
 
 ## What is verified on fuxi today (2027-01-02)
 
@@ -23,7 +23,7 @@ This repository is a Stage-1 HarmonyOS NEXT bring-up for the **Xiaomi 13 (fuxi, 
 ## Current blockers / next steps
 
 - **Audio output**: `audio_server` (SA 3001/3009) and `native_audio_hdi_publisher` start, but the real audio output interface/DSP is not adapted, so bootanimation aborts with the audio-render error. Audio HDI/DSP assets and `/compat/etc/audio` configuration are needed.
-- **Desktop stack**: bring in the remaining `runtime/compat/graphics` JSON/scripts (foundation, SceneBoard, account, theme, window, lockscreen, …) and align with the full upstream `start-native-desktop-v116.sh` stages. Today only five `init-*.cfg` files and a minimal gate script are staged.
+- **Desktop stack**: bring in the remaining `runtime/compat/graphics` JSON/scripts (foundation, SceneBoard, account, theme, window, lockscreen, …) and align with the full `start-native-desktop-v116.sh` stages in this repository. Today only five `init-*.cfg` files and a minimal gate script are staged.
 - **Display HDI completeness**: provide `hwdisplay_interfaces_service` / `chipset_vsync_service`, or implement the missing display composer v1.5 callbacks in the compat VDI.
 - **Screen capture**: diagnose why `snapshot_display` exits 255 so frames can be captured from the real display.
 - **Peripherals**: touch, Wi‑Fi, Bluetooth, audio, sensors, camera, brightness/keys and charging need fuxi-specific adaptation.
@@ -39,19 +39,19 @@ This repository is a Stage-1 HarmonyOS NEXT bring-up for the **Xiaomi 13 (fuxi, 
 
 ## Building and testing
 
-- Compat binaries are built as in upstream `docs/BUILDING.md` (WSL/CI, `tools/build_current.py --list`); `build-ipc-gki.yml` builds `sheng_hmos_ipc.ko` and `ohos-full-compat.yml` builds the Stage-1 GRL bundles.
+- Compat binaries are built as described in `docs/BUILDING.md` (WSL/CI, `tools/build_current.py --list`); `build-ipc-gki.yml` builds `sheng_hmos_ipc.ko` and `ohos-full-compat.yml` builds the Stage-1 GRL bundles.
 - Repack fuxi images with `python tools/repack-fuxi-stage1.py --boot <official 5.15.197 boot.img> --init-boot <init_boot.img> --vendor-boot <vendor_boot.img> --ramdisk-tar <ramdisk.tar.gz> --out <outdir>`; the current local artifact set is `D:\code\_anyhmos\fuxi-hmos-images-nocfi`.
 - Serial diagnostics: probe COM3 accepts `cmd <id> <base64(script)>`, runs `/busybox sh -c` in PID1's outer namespace (can `chroot` to `/hmos-root` for donor `param`/`hilog` and can read/write `/graphics`). Host helper: `D:\code\_anyhmos\hmos_cmd.py`.
-- **Do not** apply the upstream `docs/USERDATA.md` formatting steps to this phone's userdata; fuxi currently uses the separate hmos partition and dedicated `/data`.
+- **Do not** apply the historical `docs/USERDATA.md` formatting steps to this phone's userdata; fuxi currently uses the separate hmos partition and dedicated `/data`.
 
 ## Repository layout
 
 - `compat/`: compatibility-layer sources (IPC/private APIs, bootstrap probe, display VDI, services, …).
-- `runtime/`: upstream startup scripts and runtime configs; fuxi currently additionally depends on device-side `/graphics` files generated by the local scripts described in `PORTING-FUXI.md`.
+- `runtime/`: startup scripts and runtime configs (historical sheng-stage configs are kept; fuxi additionally depends on device-side `/graphics` files generated by the scripts described in `PORTING-FUXI.md`).
 - `patches/donor/`: donor-library patch recipes (15 GRL recipes with hash checks).
 - `external/`, `tools/`, `tests/`, `analysis/`, `evidence/`: dependencies, build/verification tools and test records.
 - `PORTING-FUXI.md`: authoritative fuxi porting log (serial/hilog excerpts, sha256 values, causes of failures and next steps).
 
 ## Reporting issues and credits
 
-Include the commit, reproduction steps and logs with private data removed. Sources come from [AnyHarmonyOS](https://github.com/YiKongk/AnyHarmonyOS), AnyHarmonyOSNext's sheng project and community contributors; see [docs/PROVENANCE.md](docs/PROVENANCE.md). This is an experimental community port, unaffiliated with Xiaomi, Huawei or upstream official device support.
+Include the commit, reproduction steps and logs with private data removed. Historical sources and credits include [AnyHarmonyOS](https://github.com/YiKongk/AnyHarmonyOS), the AnyHarmonyOSNext sheng history and community contributors; see [docs/PROVENANCE.md](docs/PROVENANCE.md). This repository is the fuxi port mainline; it is an experimental community port unaffiliated with Xiaomi or Huawei official device support.

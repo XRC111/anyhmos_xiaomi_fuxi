@@ -1,10 +1,10 @@
 # 小米 13（fuxi）· HarmonyOS NEXT 移植（Stage-1）
 
-[English](README.en.md) · [fuxi 移植与实测记录](PORTING-FUXI.md) · [上游构建说明](docs/BUILDING.md) · [源码索引](docs/SOURCE_MAP.md) · [来源与许可](docs/PROVENANCE.md)
+[English](README.en.md) · [fuxi 移植与实测记录](PORTING-FUXI.md) · [构建说明](docs/BUILDING.md) · [源码索引](docs/SOURCE_MAP.md) · [来源与许可](docs/PROVENANCE.md)
 
-本仓库是 **小米 13（fuxi，骁龙 8 Gen 2 / SM8550，8+256）** 的 HarmonyOS NEXT 移植（Stage-1 bring-up），基于上游 `AnyHarmonyOSNext/anyhmos_xiaomi_sheng` 的源码与 GRL-AL10D donor 系统。
+本仓库就是 **小米 13（fuxi，骁龙 8 Gen 2 / SM8550，8+256）** 的 HarmonyOS NEXT 移植（Stage-1 bring-up）主线和权威源码，不再追随外部“上游”。仓库历史从 `AnyHarmonyOSNext/anyhmos_xiaomi_sheng` 的源码快照与 GRL-AL10D donor 系统起步；这些内容和仓库里保留的历史 sheng/小米平板文档只作历史参考。
 
-**当前还不是可日常使用的系统**：尚未进入鸿蒙桌面（SceneBoard/窗口/锁屏未拉起），音频输出、触控、Wi‑Fi、蓝牙、相机、传感器等硬件适配尚未完成。下面的状态只描述 fuxi 上实际验证到的结果；上游原 `sheng`/小米平板文档中的完成度表格是另一台设备的历史记录，不代表本机。fuxi 的每一步命令、串口证据与文件校验值都记录在 [PORTING-FUXI.md](PORTING-FUXI.md)。
+**当前还不是可日常使用的系统**：尚未进入鸿蒙桌面（SceneBoard/窗口/锁屏未拉起），音频输出、触控、Wi‑Fi、蓝牙、相机、传感器等硬件适配尚未完成。下面的状态只描述 fuxi 上实际验证到的结果；仓库中保留的历史 `sheng`/小米平板文档里的完成度表格是另一台设备的记录，不代表本机。fuxi 的每一步命令、串口证据与文件校验值都记录在 [PORTING-FUXI.md](PORTING-FUXI.md)。
 
 ## 当前实测状态（2027-01-02）
 
@@ -23,7 +23,7 @@
 ## 当前阻塞与下一步
 
 - **音频输出**：`audio_server`(SA 3001/3009) 与 `native_audio_hdi_publisher` 能启动，但真实音频输出接口/DSP 未适配，bootanimation 在 `audio render failed` 后中止；需要音频 HDI/DSP 资产与 `/compat/etc/audio` 配置。
-- **桌面组件**：补齐上游 `runtime/compat/graphics` 的 json/脚本（foundation/SceneBoard/account/theme/window/lockscreen 等），对齐完整 `start-native-desktop-v116.sh` 的启动阶段；当前仅导入了 5 个 `init-*.cfg` 与精简门控脚本。
+- **桌面组件**：补齐本仓库 `runtime/compat/graphics` 的 json/脚本（foundation/SceneBoard/account/theme/window/lockscreen 等），对齐完整 `start-native-desktop-v116.sh` 的启动阶段；当前仅导入了 5 个 `init-*.cfg` 与精简门控脚本。
 - **显示 HDI 完整性**：补 `hwdisplay_interfaces_service`/`chipset_vsync_service` 或让 compat display VDI 补全 v1.5 回调（RegRefreshCallback/RegHwcEventCallback/GetHDRCapabilityInfos/GetDisplayProperty/GetDisplayConnectionType/GetDisplaySupportedColorGamuts）。
 - **截屏验证**：`snapshot_display` 退出 255，需查明渲染/权限/参数路径，产出桌面或 bootanimation 的屏幕帧。
 - **硬件外设**：触摸、Wi‑Fi、蓝牙、音频、传感器、相机、亮度/按键、充电等需按 fuxi 硬件逐步适配。
@@ -39,19 +39,19 @@
 
 ## 构建与测试
 
-- 兼容层二进制按上游 `docs/BUILDING.md` 在 WSL/CI 中构建（`tools/build_current.py --list`）；`build-ipc-gki.yml` 构建 `sheng_hmos_ipc.ko`，`ohos-full-compat.yml` 构建 Stage-1 GRL 包。
+- 兼容层二进制按 `docs/BUILDING.md` 在 WSL/CI 中构建（`tools/build_current.py --list`）；`build-ipc-gki.yml` 构建 `sheng_hmos_ipc.ko`，`ohos-full-compat.yml` 构建 Stage-1 GRL 包。
 - fuxi 的镜像重打包：`python tools/repack-fuxi-stage1.py --boot <官方 5.15.197 boot.img> --init-boot <init_boot.img> --vendor-boot <vendor_boot.img> --ramdisk-tar <ramdisk.tar.gz> --out <outdir>`；本机最终产物在 `D:\\code\\_anyhmos\\fuxi-hmos-images-nocfi`。
 - 串口诊断：probe 的 COM3 支持 `cmd <id> <base64(script)>`，在 PID1 外层命名空间以 `/busybox sh -c` 运行（可 `chroot /hmos-root` 运行 donor 的 `param`/`hilog` 并读写 `/graphics`）；本机脚本 `D:\\code\\_anyhmos\\hmos_cmd.py`。
-- **不要**把上游 `docs/USERDATA.md` 的 userdata 格式化步骤直接套到本机；fuxi 当前使用独立 hmos 分区与独立 `/data`。
+- **不要**把历史 `docs/USERDATA.md` 的 userdata 格式化步骤直接套到本机；fuxi 当前使用独立 hmos 分区与独立 `/data`。
 
 ## 源码目录
 
 - `compat/`：兼容层源码（IPC/private API、bootstrap probe、display VDI、services 等）。
-- `runtime/`：上游启动脚本与运行配置；fuxi 当前额外依赖设备 `/graphics` 下由本地脚本生成的配置（见 `PORTING-FUXI.md`）。
+- `runtime/`：启动脚本与运行配置（历史 sheng 阶段配置保留，fuxi 当前额外依赖设备 `/graphics` 下由本地脚本生成的配置，见 `PORTING-FUXI.md`）。
 - `patches/donor/`：donor 库补丁配方（15 条 GRL 配方，含哈希校验）。
 - `external/`、`tools/`、`tests/`、`analysis/`、`evidence/`：依赖、构建/校验工具与测试记录。
 - `PORTING-FUXI.md`：fuxi 移植权威记录（含各阶段串口/ hilog 摘录、sha256、失败原因与下一步）。
 
 ## 反馈与致谢
 
-反馈请附提交、复现步骤与去除私人信息的日志。代码与资料来自 [AnyHarmonyOS](https://github.com/YiKongk/AnyHarmonyOS)、AnyHarmonyOSNext 的 sheng 项目及社区贡献；来源与许可见 [docs/PROVENANCE.md](docs/PROVENANCE.md)。这是社区实验性移植，与小米、华为及上游官方设备支持无关。
+反馈请附提交、复现步骤与去除私人信息的日志。仓库历史资料与致谢包括 [AnyHarmonyOS](https://github.com/YiKongk/AnyHarmonyOS)、AnyHarmonyOSNext sheng 历史源码及社区贡献；来源与许可见 [docs/PROVENANCE.md](docs/PROVENANCE.md)。本仓库即 fuxi 移植主线，是社区实验性移植，与小米、华为官方设备支持无关。
