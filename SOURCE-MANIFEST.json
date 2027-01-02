@@ -434,8 +434,8 @@
     },
     {
       "path": "compat/bootstrap/hmos_probe_v121.c",
-      "bytes": 87271,
-      "sha256": "db0db9b3fa61723be6b430182f2d532e3918d10ef16d35803f3e91c826c4ccad"
+      "bytes": 89153,
+      "sha256": "065dff39f89e60df6eb939e5d9dc4eb9120e8f957804725c85284f7131ebb9e0"
     },
     {
       "path": "compat/bootstrap/init_entry.c",
@@ -704,8 +704,8 @@
     },
     {
       "path": "compat/ipc/private_api.c",
-      "bytes": 7029,
-      "sha256": "15c33183a4e8b3cd2d47d0531b400c88e66abbd9385d4110dc995ae78d62878c"
+      "bytes": 11366,
+      "sha256": "aacea31c4af9806d82870e28acb292c11046f148c7627788ee561ee4c993a112"
     },
     {
       "path": "compat/ipc/private_api.h",

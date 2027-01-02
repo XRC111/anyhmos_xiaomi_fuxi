@@ -711,6 +711,33 @@ static void ipc_test_tick(void) {
     struct timespec ts;clock_gettime(CLOCK_MONOTONIC,&ts);
     if(ts.tv_sec>=ipc_test_deadline){note("IPC CONTRACT timeout; terminating only test process group %ld",(long)ipc_test_pid);kill(-ipc_test_pid,SIGKILL);ipc_test_deadline=ts.tv_sec+3600;}
 }
+#ifdef SHENG_FUXI_LOOP_ROOT
+/* Runtime kernel API table for kernels built without the sheng_hmos_exports overlay.
+ * The module parameters a0..a19 in the same order as struct sheng_hmos_ipc_api_v1
+ * carry the addresses Stage-1 resolved from /proc/kallsyms (kptr_restrict=0, root). */
+static const char *const fuxi_kapi_names[20]={
+    "__list_lru_init","__wake_up_pollfree","close_fd_get_file","has_capability_noaudit",
+    "list_lru_add","list_lru_count_node","list_lru_del","list_lru_destroy","list_lru_isolate","list_lru_walk_node",
+    "mmput_async","security_binder_set_context_mgr","security_binder_transaction",
+    "security_binder_transfer_binder","security_binder_transfer_file","security_cred_getsecid",
+    "security_release_secctx","security_secid_to_secctx","task_work_add","zap_page_range"};
+static int fuxi_runtime_api_params(char *out,size_t cap,int stage) {
+    unsigned long addr[20]={0};int found=0;FILE *f=fopen("/proc/kallsyms","r");
+    if(!f){note("FUXI KAPI cannot open /proc/kallsyms: %s",strerror(errno));return -1;}
+    char line[512];
+    while(fgets(line,sizeof(line),f)){
+        unsigned long a=0;char type=0,name[256];
+        if(sscanf(line,"%lx %c %255s",&a,&type,name)!=3||!a)continue;
+        for(int i=0;i<20;i++)if(!addr[i]&&!strcmp(name,fuxi_kapi_names[i])){addr[i]=a;found++;break;}
+        if(found==20)break;
+    }
+    fclose(f);
+    int n=snprintf(out,cap,"diagnostic_stage=%d",stage);
+    for(int i=0;i<20;i++)if(addr[i]&&n<(int)cap-32)n+=snprintf(out+n,cap-(size_t)n," a%d=0x%lx",i,addr[i]);
+    note("FUXI KAPI kallsyms resolved %d/20 kernel symbols",found);
+    return found==20?0:-1;
+}
+#endif
 static void ipc_load(void) {
     if(ipc_pid>0){note("IPC LOAD already running pid=%ld",(long)ipc_pid);return;}
     if(access("/sys/module/sheng_hmos_ipc",F_OK)==0){note("IPC module already loaded; reboot before another load");return;}
@@ -744,7 +771,13 @@ static void ipc_load(void) {
             int values[2]={-1,errno};allwrite(result[1],values,sizeof(values));_exit(125);
         }
 #else
+#ifdef SHENG_FUXI_LOOP_ROOT
+        char params[1024];
+        if(fuxi_runtime_api_params(params,sizeof(params),ipc_stage)<0)
+            note("FUXI KAPI incomplete kallsyms table; module init will reject missing addresses");
+#else
         char params[64];snprintf(params,sizeof(params),"diagnostic_stage=%d",ipc_stage);
+#endif
 #endif
         int out=open("/dev/kmsg",O_WRONLY|O_CLOEXEC);
         if(out>=0)dprintf(out,"<6>SHENG_IPC user-loader pid=%ld params=%s\n",(long)getpid(),params);
